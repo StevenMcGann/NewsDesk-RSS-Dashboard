@@ -1,129 +1,233 @@
-# NewsDesk RSS Dashboard: user guide
+# NewsDesk RSS Dashboard user guide
 
-NewsDesk collects new articles from websites you follow and shows them in one
-window. It runs only on your computer.
+NewsDesk gets new articles from your feeds and shows them in one window. It
+runs on your computer.
 
-## Install it
+## Install NewsDesk
 
-1. Unzip the download. Don't run it from inside the zip preview.
-2. Open the **NewsDesk** folder and double-click **Install NewsDesk**. A small window
-   shows the progress.
-   - Windows will probably ask "The publisher could not be verified. Are you sure you want
-     to run this software?" It asks this about any script downloaded from the internet.
-     Click **Run**. You're only asked once: the installer clears the "downloaded" mark
-     from the installed copy, so the shortcuts start without prompts.
-   - To skip the prompt entirely, right-click the zip before unzipping it, choose
-     **Properties**, tick **Unblock**, and click **OK**.
-3. Answer **y** to start NewsDesk. The first time, click **Add the starter feeds**,
-   **Add a feed** or **Import a file**.
+1. Extract the ZIP file.
+2. Open the **NewsDesk** folder.
+3. Double-click **Install NewsDesk**. The installer shows its progress.
+4. If Windows shows a publisher prompt, click **Run**.
+5. At the prompt **Start NewsDesk now? (y/n)**, enter `y`.
+6. Click **Add the starter feeds**, **Add a feed**, or **Import a file**.
 
-The installer copies NewsDesk to `%LOCALAPPDATA%\Programs\NewsDesk` and adds a
-**NewsDesk** shortcut to your desktop and Start menu. It needs no admin rights and
-registers nothing with Windows. Afterwards you can delete the folder you unzipped.
+Windows can show the prompt “The publisher could not be verified. Are you
+sure you want to run this software?” for a script from the internet. The
+installer removes the download mark from the installed copy. Windows then
+opens the installed copy from the shortcut without this prompt.
 
-Closing the last NewsDesk window normally stops the app after about 25 seconds.
-It keeps running while a window is minimized, in the background, or paused by
-Windows locking/sleeping. Click the **power button (Quit NewsDesk)** beside Settings
-to stop it explicitly for every window. With the sidebar hidden, the power button
-appears at the top right. **Settings > Help > Quit NewsDesk** also works.
-Confirm **Quit NewsDesk**, then close the window. Start it again from the shortcut.
+To prevent the Windows publisher prompt, use these steps before you extract the
+ZIP file.
 
-**Without installing:** double-click **Start NewsDesk** in the unzipped folder instead.
-It runs the same app from wherever you unzipped it.
+1. Right-click the ZIP file.
+2. Click **Properties**.
+3. Select **Unblock**.
+4. Click **OK**.
 
-**Already used NewsDesk on this PC?** The installed copy picks up your existing feeds and
-settings from `%APPDATA%\NewsDesk`. To start completely fresh, uninstall and answer **y**
-when asked whether to delete your feeds and settings, then install again.
+The installer copies NewsDesk to `%LOCALAPPDATA%\Programs\NewsDesk`. It adds a
+**NewsDesk** shortcut to the desktop and a **NewsDesk** shortcut to the Start
+menu. The installer needs no administrator permissions. It makes no changes to
+the Windows registry. After installation, you can delete the extracted folder.
 
-**To uninstall,** close NewsDesk and run **Uninstall NewsDesk** in
-`%LOCALAPPDATA%\Programs\NewsDesk`. It removes the app and its shortcuts, then asks
-whether to delete your feeds and settings too.
+For a portable copy, double-click **Start NewsDesk** in the extracted
+**NewsDesk** folder.
+
+## Stop NewsDesk
+
+NewsDesk usually stops approximately 25 seconds after you close the last
+NewsDesk window. A minimized or background window keeps NewsDesk open.
+NewsDesk also keeps its session when Windows locks or goes to sleep.
+
+1. Click the **Quit NewsDesk** power button. The button is next to **Settings**
+   in the sidebar. If the sidebar is closed, the button is at the top right.
+   You can also click **Quit NewsDesk** in **Settings > Help**.
+2. In the **Quit NewsDesk?** dialog, click **Quit NewsDesk**.
+3. Close the window.
+
+To start NewsDesk again, use its shortcut or double-click **Start NewsDesk**
+for a portable copy.
+
+## Uninstall NewsDesk
+
+The uninstaller removes the application and its shortcuts. It also gives you
+the option to delete your feeds, settings, and reading history.
+
+1. Stop NewsDesk.
+2. Open `%LOCALAPPDATA%\Programs\NewsDesk`.
+3. Double-click **Uninstall NewsDesk**.
+4. At the prompt **Uninstall NewsDesk? (y/n)**, enter `y`.
+5. To keep your data, enter `n` at the prompt **Delete them too? (y/n)**.
+   To delete your data, enter `y` at this prompt.
+
+The default folder for your feeds and settings is `%APPDATA%\NewsDesk`.
+A new installation uses the data in this folder. To start with no data,
+delete the data when you uninstall NewsDesk. Then install NewsDesk again.
 
 ## Update NewsDesk
 
-Install version 1.1.0 manually once. Later versions can update inside the app:
+Updates in NewsDesk are available in version 1.1.0 and newer versions.
+If you use a version before 1.1.0, install the newest release from GitHub.
 
-1. Choose **Update** at the bottom of the sidebar or in **Settings > Help**.
-2. Read the release notes and check the version and download size. **View on GitHub**
-   opens the release page. Notes inside NewsDesk are plain text and load no images.
-3. Choose **Update and restart**. You can keep reading during the download and
-   verification. **Cancel update** is available until installation begins.
-4. NewsDesk briefly pauses and restarts. Open windows reconnect, including windows
-   that were minimized or paused while Windows was locked. Their feed, filters and
-   open article are restored where still available. If the original local port is
-   busy, NewsDesk opens a fresh window instead.
+1. Click **Update** at the bottom of the sidebar or in **Settings > Help**.
+2. Read the release notes. NewsDesk shows the version and download size.
+3. Click **Update and restart**. You can read articles while NewsDesk downloads
+   the update and does the update checks. You can click **Cancel update**
+   until installation starts.
+4. Wait for NewsDesk to restart.
 
-Feeds, reading history, stars, settings, connection choices, saved Markdown files,
-shortcuts, and the application location are preserved. Installed copies stay
-installed; portable copies stay portable and gain no shortcuts. No administrator
-permission is required.
+The release notes in NewsDesk contain only text. **View on GitHub** opens the
+release page.
 
-Checks happen at most once a day while NewsDesk runs. They only notify you.
-**Settings > Help** has **Check now**, dismissal, and a switch to turn daily checks
-off. Nothing downloads or installs until you choose **Update and restart**.
+After the restart, open windows reconnect. These include minimized windows
+and windows that Windows paused when it locked. If the previous feed, filters,
+and open article are available, NewsDesk shows them again in each window. If
+another process uses the initial local port, NewsDesk opens a new window.
 
-**Manual updates remain available.** Use **Download manually**, unzip the release,
-close NewsDesk with **Settings > Help > Quit NewsDesk**, and run **Install NewsDesk**
-again. For a portable copy, replace the app with the new unzipped folder. Shared or
-network folders, read-only copies, source checkouts, and copies saving user data
-inside the app folder use manual updates. Missing verification information also
-leaves manual downloading available.
+The update keeps your feeds, reading history, stars, and settings. It also
+keeps connection settings, saved Markdown files, shortcuts, and the application
+folder. An installed copy stays installed. A portable copy stays portable
+without shortcuts. The update needs no administrator permissions.
 
-NewsDesk verifies the ZIP against GitHub's SHA-256 digest and the release's checksum,
-checks its contents, and backs up the database and settings before stopping.
-If the replacement cannot start, it restores the previous version and data.
-The previous application and a local snapshot are retained until a later successful
-update cleans them up. Downloads and recovery logs are in
-`%LOCALAPPDATA%\NewsDesk\Updates`; the previous application is kept beside the app
-folder. These files stay on your computer.
+NewsDesk does a maximum of one automatic update check each day while it runs.
+The check gets release metadata and tells you if a new version is available.
+To do a check now, click **Check now** in **Settings > Help**. To stop
+automatic checks, set **Check for new versions** to off in **Settings > Help**.
+You can close an update notice. NewsDesk downloads and installs the update
+only after you click **Update and restart**.
 
-If a power loss or locked file prevents recovery, keep those folders and the error
-log when requesting help. Do not delete or move them while an update is active.
-The [recovery guide](docs/UPDATING.md#interrupted-updates) describes the recovery tool.
+### Update manually
 
-## Everyday use
+Use a manual update in these conditions.
 
-| To do this | Do this |
+- The application folder is on a shared or network drive.
+- The application folder is read-only.
+- You run NewsDesk from a source checkout.
+- The application folder contains the NewsDesk data folder.
+- The release has no checksum or digest.
+
+1. Click **Download manually** in the update dialog. If this button is not
+   available, open the [newest NewsDesk release](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/releases/latest).
+2. Download `NewsDesk-<version>.zip`.
+3. Extract the ZIP file.
+4. Stop NewsDesk with **Settings > Help > Quit NewsDesk**.
+
+For an installed copy, double-click **Install NewsDesk** in the new
+**NewsDesk** folder.
+
+For a portable copy, do these steps.
+
+1. If the application folder contains your data folder, copy the data folder
+   to a different location.
+2. Replace the previous application with the new **NewsDesk** folder.
+3. If you made a copy of the data folder, put it back in its previous location.
+
+### Update verification and recovery
+
+NewsDesk compares the ZIP file with the SHA-256 digest from GitHub and the
+release checksum. It examines the contents of the ZIP file. It makes a backup
+of the database and settings before it stops.
+
+If the new version cannot start, NewsDesk restores the previous version and
+data. NewsDesk keeps the previous application and local backup until it
+installs another version that starts correctly. It uses these locations.
+
+- `%LOCALAPPDATA%\NewsDesk\Updates` for downloads, backups, and recovery logs.
+- A folder next to the application folder for the previous application.
+
+If a power loss or a locked file stops recovery, keep these folders and the
+error log. Do not delete or move these files during an update. The
+[recovery instructions](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/blob/main/docs/UPDATING.md#interrupted-updates)
+give the procedure.
+
+## Use NewsDesk
+
+| Task | Procedure |
 |---|---|
-| Read an article | Click it. It opens on the right. |
-| Keep an article | Click the star. Starred articles are in **Starred** on the left. |
-| Follow a new site | Click **+** at the top left and paste the site's address. The app finds its feed. |
-| Organize feeds | Make a folder with the folder button, then drag feeds onto it. |
-| Read the whole article when a feed only gives a preview | Click **Load full article** in the reader. |
-| Save an article as a file | Click the download icon in the reader. Files go to **Documents\NewsDesk**; you can change this in Settings. |
-| Find something | Use the search box. The filter button narrows to unread or read, dates, starred or tags. |
-| Switch between cards, a list and the one-column feed | Click the ☰ button at the top right. It also groups articles by date and/or feed and changes the sort order. Click a group's header to fold it away. |
-| Resize articles | In the ☰ View options menu, use **−** and **+** under **Size**. Each layout remembers its own size; **Reset** restores that layout's default. Cards keep their selected width when the reader opens or closes, shrinking only when the pane is too narrow to fit. Titles wrap in Cards and List. List size changes text and spacing; Feed size changes column width, title size, spacing and image height. |
-| Bring feeds from another reader | Export an OPML file from it, then click the upload button at the top left and choose **Import from a file**. |
+| Read an article | Click the article. It opens in the reader pane on the right. |
+| Add a star to an article | Click the star button. To see articles with a star, click **Starred** in the sidebar. |
+| Add a website feed | Click **Add a feed** in the sidebar. Paste the website address. NewsDesk tries to find a feed. |
+| Put feeds in a folder | Click **New folder** in the sidebar. Then drag the feeds to the folder. |
+| Read the full article from a preview | Click **Load full article** in the reader pane. |
+| Save an article as Markdown | Click **Save as Markdown** in the reader pane. The default folder is **Documents\NewsDesk**. To change it, use **Settings > Save as Markdown > Save folder**. |
+| Find articles | Use the search box. Use the filter button to select a read status, a date range, a star, or a tag. |
+| Import feeds from another reader | Export an OPML file from that reader. Click **Import or export feeds** in the NewsDesk sidebar. Then click **Import from a file**. |
 
-Keyboard: **j** and **k** for next and previous, **m** for read or unread, **s** to star,
-**/** to search, **?** for every shortcut.
+### Change the layout
 
-## If something goes wrong
+1. Click the ☰ button at the top right.
+2. Under **Layout**, select **Cards**, **List**, or **Feed**.
+3. Under **Group by**, select the group type.
+4. Under **Sort**, select **Newest first** or **Oldest first**.
+5. Under **Size**, click **−** or **+**.
 
-- **Nothing opens.** Wait about 10 seconds, then double-click again.
-- **Feeds won't update.** Open **Settings** and click **Test connection**. Then open an
-  issue on this project's GitHub page, with a screenshot of the result.
-- **CISA is refused.** Version 1.0.6 uses the CISA request headers verified on
-  the affected work PC. Use
-  **Settings > Connection > Windows (WinHTTP)**, or leave **Automatic** selected
-  to try WinHTTP first, with .NET and Python fallbacks. The app remembers a
-  successful method for each site until it restarts.
-- **"NewsDesk has stopped."** Version 1.0.7 fixes automatic shutdown after a
-  background window stops sending heartbeats. Update, then start it from its
-  shortcut. If it happens again, include the nearby `app.log` shutdown/error
-  messages when reporting it.
-- **"NewsDesk is still running"** when installing or uninstalling. Use
-  **Settings > Help > Quit NewsDesk**, or close every NewsDesk window. If the
-  browser crashed or a close notification was lost, reopen NewsDesk and use
-  **Quit NewsDesk**. Wait about 30 seconds for it to stop, then try again.
+To collapse a group, click the group header. To use the default size for the
+layout, click **Reset** under **Size**.
 
-Your feeds and settings are stored in `%APPDATA%\NewsDesk`, separate from the app, so
-installing a newer version doesn't touch them.
+NewsDesk saves a size for each layout. The card width stays the same when you
+open or close the reader pane if there is sufficient space. If there is not
+sufficient space, NewsDesk decreases the card width. Titles wrap in **Cards**
+and **List**.
+
+In **List**, the size changes the text and spacing. In **Feed**, the size
+changes the column width, title size, spacing, and image height.
+
+### Keyboard shortcuts
+
+| Key | Function |
+|---|---|
+| `j` | Go to the next article. |
+| `k` | Go to the previous article. |
+| `m` | Change the article status to read or unread. |
+| `s` | Add or remove a star. |
+| `/` | Open the search box. |
+| `?` | Show the full list of shortcuts. |
+
+## Troubleshooting
+
+### The NewsDesk window does not open
+
+1. Wait approximately 10 seconds.
+2. Double-click the shortcut or **Start NewsDesk** again.
+
+### Feeds do not update
+
+1. Open **Settings > Connection**.
+2. Click **Test connection**.
+3. Open an issue on the [NewsDesk GitHub page](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/issues).
+4. Add a screenshot of the result.
+
+### The CISA feed does not download
+
+Version 1.0.6 added CISA request headers.
+
+1. Open **Settings > Connection**.
+2. Select **Windows (WinHTTP)** in **How to download feeds**.
+
+You can also use **Automatic**. NewsDesk usually tries WinHTTP first in this
+mode. It can also use .NET or Python. NewsDesk uses the method that works for
+each website again until it restarts.
+
+### NewsDesk has stopped
+
+Version 1.0.7 corrected a shutdown problem with background windows. If you
+use a version before 1.0.7, update NewsDesk. Start it from the shortcut. If the
+problem occurs again, include the related shutdown and error messages from
+`app.log` in your report.
+
+### NewsDesk is still running
+
+The installer or uninstaller can show the message “NewsDesk is still running.”
+
+1. Use **Settings > Help > Quit NewsDesk**, or close all NewsDesk windows.
+2. If the browser stopped because of an error, open NewsDesk again. Then use
+   **Quit NewsDesk**. Do the same if NewsDesk continues to run.
+3. Wait approximately 30 seconds.
+4. Run the installer or uninstaller again.
 
 ## Credit
 
-NewsDesk's layout and workflow are modeled on
+NewsDesk uses the layout and workflow of
 [RSS Dashboard for Obsidian](https://github.com/amatya-aditya/obsidian-rss-dashboard)
-by [amatya-aditya](https://github.com/amatya-aditya). This is a separate project that
-shares no code with the plugin.
+by [amatya-aditya](https://github.com/amatya-aditya) as a model. The two
+projects use different code.
