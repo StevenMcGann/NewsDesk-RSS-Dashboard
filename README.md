@@ -1,117 +1,167 @@
-<h1 align="center"><img src="assets/social-preview.png" width="100%" alt="NewsDesk RSS Dashboard: a simple, private feed reader for Windows"></h1>
+<h1 align="center"><img src="assets/social-preview.png" width="100%" alt="NewsDesk RSS Dashboard for Windows"></h1>
 
 [![Tests](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/actions/workflows/codeql.yml)
 [![Dependency check](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/actions/workflows/dependencies.yml/badge.svg)](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/actions/workflows/dependencies.yml)
 
-NewsDesk is a free open-source feed reader for Windows, with no ads or trackers.
-Install it for your Windows account, or run it directly from an unzipped folder.
-Your feeds, reading history and settings stay on your computer.
+NewsDesk is an open-source feed reader for Windows. It is free of charge.
+It keeps your feeds, reading history, and settings on your computer.
+NewsDesk has no ads or trackers.
 
-> **Credit.** The layout and workflow are modeled on
-> [RSS Dashboard for Obsidian](https://github.com/amatya-aditya/obsidian-rss-dashboard) by
-> [amatya-aditya](https://github.com/amatya-aditya). Thank you for a great design. This is
-> a separate project: it shares no code with the plugin and isn't affiliated with or
-> endorsed by its author or by Obsidian. If you use Obsidian, try the original plugin.
+> **Credit.** NewsDesk uses the layout and workflow of
+> [RSS Dashboard for Obsidian](https://github.com/amatya-aditya/obsidian-rss-dashboard)
+> by [amatya-aditya](https://github.com/amatya-aditya) as a model. The two
+> projects use different code. For Obsidian, use the plugin.
 
 ## Features
 
-- **Three layouts:** a card grid with thumbnails, a compact list, and a one-column feed.
-  Articles can be grouped by date, by feed, or both, under headers you can fold away.
-- **Reader pane** that opens beside the list, with **Load full article** for feeds that
-  only send a preview.
-- **Folders** and subfolders, organized by drag and drop, with unread counts.
-- **Stars, colored tags, search and filters** (unread or read, date, starred, tags).
-- **Save as Markdown** with YAML frontmatter, ready for Obsidian or any notes app.
-- **OPML import and export**, so you can move feeds in from another reader and back out.
-- **Paste any website address** and the app finds its feed.
-- **Works behind proxies and TLS inspection** by falling back to the same Windows
-  networking Edge uses.
-- Light and dark themes, plus keyboard shortcuts.
-- **Optional in-app updates** with release notes, download progress and a brief restart.
-  Feeds, settings, history, shortcuts and your installation location are preserved.
+- **Cards** shows articles in a grid. **List** shows one row for each article.
+  **Feed** shows articles in one column.
+- You can group articles by date, by feed, or by date and feed. You can collapse
+  each group.
+- The reader pane opens next to the article list. **Load full article** gets the
+  full article if the feed gives only a preview.
+- You can put feeds in folders and subfolders with drag and drop. Each folder
+  shows the number of unread articles.
+- You can use stars and tags with colors. You can search for articles and
+  filter them by read status, date, star, or tag.
+- **Save as Markdown** saves articles with YAML frontmatter. You can open these
+  files in Obsidian or another application that reads Markdown.
+- You can import and export feeds in the OPML file format.
+- NewsDesk tries to find a feed when you enter a website address.
+- NewsDesk can use Windows network methods on networks that use a proxy or
+  TLS inspection. The **Automatic** mode can try more than one method.
+- NewsDesk has light and dark themes and keyboard shortcuts.
+- NewsDesk shows release notes and download progress for optional updates. An
+  update keeps your feeds, settings, history, shortcuts, and application folder.
 
 ## Screenshots
 
-NewsDesk 1.1.0 with public feeds. Click an image to see it at full size.
+These screenshots show NewsDesk 1.1.0 with public feeds. Click an image to see
+it at full size.
 
-**Card grid in dark mode** — browse article thumbnails with folders and unread counts
-in the sidebar.
+**Cards** in the dark theme. The sidebar shows feed folders and unread article
+counts.
 
-[![NewsDesk dark theme showing science articles in a card grid with feed folders and unread counts](assets/screenshots/cards-dark.jpg)](assets/screenshots/cards-dark.jpg)
+[![The Cards layout and sidebar in the dark theme](assets/screenshots/cards-dark.jpg)](assets/screenshots/cards-dark.jpg)
 
-**Article reader** — read beside your feeds, star articles, or save them as Markdown.
+**Reader pane.** You can read an article next to the article list. You can
+also add a star or save the article as Markdown.
 
-[![NewsDesk dark theme with a NASA article open in the reader pane beside the card grid](assets/screenshots/reader-dark.jpg)](assets/screenshots/reader-dark.jpg)
+[![A NASA article in the reader pane next to the Cards layout](assets/screenshots/reader-dark.jpg)](assets/screenshots/reader-dark.jpg)
 
-**Compact list in light mode** — scan headlines and previews, grouped under collapsible
-date headers.
+**List** in the light theme. You can collapse the date groups.
 
-[![NewsDesk light theme showing the compact article list grouped by Today and Yesterday](assets/screenshots/list-light.jpg)](assets/screenshots/list-light.jpg)
+[![The List layout with the Today and Yesterday groups](assets/screenshots/list-light.jpg)](assets/screenshots/list-light.jpg)
 
 ## Get started
 
-1. Download `NewsDesk-<version>.zip` from the [latest release](../../releases/latest).
-2. Unzip it, open the **NewsDesk** folder and double-click **Install NewsDesk**. Windows
-   asks once whether to run a script from an unverified publisher; click **Run**. To skip
-   that prompt, right-click the zip, choose **Properties > Unblock** before unzipping.
-3. Start NewsDesk from the new desktop or Start menu shortcut. Click
-   **Add the starter feeds**, **Add a feed**, or **Import a file**.
+Use NewsDesk on Windows 10 or 11. It opens in Microsoft Edge. If Edge is not
+available, NewsDesk uses your default browser.
 
-The installer copies the app to `%LOCALAPPDATA%\Programs\NewsDesk` and adds the two
-shortcuts. It needs no admin rights and writes nothing to the registry. To try NewsDesk
-without installing, double-click **Start NewsDesk** in the unzipped folder instead.
+1. Download `NewsDesk-<version>.zip` from the [newest release](../../releases/latest).
+2. Extract the ZIP file.
+3. Open the **NewsDesk** folder.
+4. Double-click **Install NewsDesk**.
+5. If Windows shows a publisher prompt, click **Run**.
+6. At the prompt **Start NewsDesk now? (y/n)**, enter `y`.
+7. Click **Add the starter feeds**, **Add a feed**, or **Import a file**.
 
-The [user guide](USER-GUIDE.md) covers everyday use, updating, uninstalling, and what to
-do if something goes wrong. It's also inside the zip as `README.md`.
+If you got the ZIP file from the NewsDesk release page, you can prevent the
+Windows publisher prompt. Do these steps before you extract the ZIP file.
 
-**Requirements:** Windows 10 or 11. The app opens in Microsoft Edge, which Windows
-includes, or in your default browser if Edge isn't there.
+1. Right-click the ZIP file.
+2. Click **Properties**.
+3. Select **Unblock**.
+4. Click **OK**.
 
-**Updates from 1.1.0 onward:** choose **Update** in the sidebar or **Settings > Help**
-to read the release notes. **Update and restart** downloads and verifies the package,
-then briefly restarts NewsDesk. You can cancel before installation begins. Local
-portable copies can update too; shared/network folders, read-only copies and source
-checkouts use **Download manually**. Install 1.1.0 manually once to enable future
-in-app updates. See the [updating guide](USER-GUIDE.md#update-newsdesk).
+The installer copies NewsDesk to `%LOCALAPPDATA%\Programs\NewsDesk`. It adds a
+shortcut to the desktop and a shortcut to the Start menu. The installer needs
+no administrator permissions. It makes no changes to the Windows registry.
+
+For a portable copy, double-click **Start NewsDesk** in the extracted
+**NewsDesk** folder. The ZIP file contains the [user guide](USER-GUIDE.md) as
+`README.md`.
+
+## Update NewsDesk
+
+Updates in NewsDesk are available in version 1.1.0 and newer versions.
+If you use a version before 1.1.0, install the newest release from GitHub.
+
+Click **Update** in the sidebar or in **Settings > Help** to see the release
+notes. **Update and restart** starts the download. NewsDesk then does the
+update checks, installs the update, and restarts. You can cancel the update
+before installation starts.
+
+NewsDesk can also update portable copies on local drives. For the applicable
+conditions and the **Download manually** option, see the
+[update instructions](USER-GUIDE.md#update-newsdesk).
 
 ## Privacy
 
-- The app runs a small server that only your own computer can reach.
-- It downloads the feeds you add, plus the full article from the website when you ask.
-- Like any web page, articles can show images and media hosted on other sites, and those
-  sites see the request. Turn on **Settings > Hide images from websites** to block them.
-- Once a day it asks GitHub whether a newer NewsDesk has been released. You can turn that
-  off in **Settings > Help**. This check only retrieves release metadata. Choosing
-  **Update and restart** downloads the ZIP and checksum from GitHub and its asset
-  servers; nothing downloads or installs without that action. Release notes inside
-  NewsDesk do not load embedded images.
-- **Test connection** in Settings downloads one test feed, from arstechnica.com.
-- Your feeds, articles and settings live in `%APPDATA%\NewsDesk`. NewsDesk itself sends
-  your data nowhere, and there are no accounts, ads or tracking.
+- NewsDesk uses a local server. Only your computer can connect to it.
+- NewsDesk downloads the feeds that you add. When you click **Load full
+  article**, NewsDesk gets the full article from its website.
+- Articles can contain images and media from other websites. Those websites
+  get requests for their content. To stop requests for images, set
+  **Hide images from websites** to on in **Settings > Reading**. You can
+  continue to play audio and video in the reader pane.
+- NewsDesk makes a maximum of one automatic request for release metadata from
+  GitHub each day. To stop automatic checks, set **Check for new versions**
+  to off in **Settings > Help**.
+- **Update and restart** tells NewsDesk to download and install an update.
+  NewsDesk gets the ZIP file and checksum from GitHub and its asset servers.
+  Release notes in NewsDesk contain only text.
+- **Test connection** in **Settings > Connection** uses one test feed from
+  Ars Technica.
+- The default folder for your feeds, articles, and settings is `%APPDATA%\NewsDesk`.
+  NewsDesk does not send this data to an external service. It has no user
+  accounts, ads, or tracking.
 
-## Problems and ideas
+## Report a problem or request a change
 
-Use GitHub Issues to report bugs, ask for help with NewsDesk, or suggest new features
-and improvements. [Open an issue](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/issues/new)
-and describe the problem you're having or the change you'd like to see.
+Use GitHub Issues to report a problem, get help, or request a change.
+[Open an issue](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/issues/new).
 
-For problem reports, include your NewsDesk version, what you were doing, and any error
-messages. If a feed won't update, also include its address and a screenshot of
-**Settings > Connection > Test connection**.
+For a problem report, include this information.
 
-Report security problems privately using the instructions in [SECURITY.md](SECURITY.md).
+- The NewsDesk version
+- The steps that caused the problem
+- The error messages, if any
+
+If a feed does not update, include its address if the address is public. Open
+**Settings > Connection**. Click **Test connection**. Add a screenshot of the
+result to the issue.
+
+Remove private feed addresses, access tokens, and personal data from error
+messages and screenshots before you post them.
+
+Use the private reporting procedure in [SECURITY.md](SECURITY.md) for security
+problems.
 
 ## For developers
 
-Run from source with `py -3 app\launcher.py`, run the tests with
-`py -3 -m unittest discover -s tests -t tests`, and build the portable zip with
-`pwsh -File .\build_portable.ps1 -Test`.
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it works, the design decisions,
-and the security model. Bundled third-party components and their licenses are listed in
-[THIRD-PARTY.md](THIRD-PARTY.md).
+Run NewsDesk from source with this command.
+
+```powershell
+py -3 app\launcher.py
+```
+
+Run the tests with this command.
+
+```powershell
+py -3 -m unittest discover -s tests -t tests
+```
+
+Build and test the portable ZIP file with this command.
+
+```powershell
+pwsh -File .\build_portable.ps1 -Test
+```
+
+For the design and security model, see the [architecture guide](docs/ARCHITECTURE.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Stephen McGann. The bundled third-party components keep their own
-licenses, listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+[MIT](LICENSE) © 2026 Stephen McGann. Each third-party component uses its own
+license. See [THIRD-PARTY.md](THIRD-PARTY.md).
