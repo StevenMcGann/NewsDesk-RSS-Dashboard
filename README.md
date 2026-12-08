@@ -67,8 +67,8 @@ available, NewsDesk uses your default browser.
 6. At the prompt **Start NewsDesk now? (y/n)**, enter `y`.
 7. Click **Add the starter feeds**, **Add a feed**, or **Import a file**.
 
-To prevent the Windows publisher prompt, use these steps before you extract the
-ZIP file.
+If you got the ZIP file from the NewsDesk release page, you can prevent the
+Windows publisher prompt. Do these steps before you extract the ZIP file.
 
 1. Right-click the ZIP file.
 2. Click **Properties**.
@@ -132,6 +132,9 @@ For a problem report, include this information.
 If a feed does not update, include its address if the address is public. Open
 **Settings > Connection**. Click **Test connection**. Add a screenshot of the
 result to the issue.
+
+Remove private feed addresses, access tokens, and personal data from error
+messages and screenshots before you post them.
 
 Use the private reporting procedure in [SECURITY.md](SECURITY.md) for security
 problems.

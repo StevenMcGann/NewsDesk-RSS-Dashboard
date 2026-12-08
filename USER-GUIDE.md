@@ -5,20 +5,21 @@ runs on your computer.
 
 ## Install NewsDesk
 
-1. Extract the ZIP file.
-2. Open the **NewsDesk** folder.
-3. Double-click **Install NewsDesk**. The installer shows its progress.
-4. If Windows shows a publisher prompt, click **Run**.
-5. At the prompt **Start NewsDesk now? (y/n)**, enter `y`.
-6. Click **Add the starter feeds**, **Add a feed**, or **Import a file**.
+1. Download `NewsDesk-<version>.zip` from the [NewsDesk release page](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/releases/latest).
+2. Extract the ZIP file.
+3. Open the **NewsDesk** folder.
+4. Double-click **Install NewsDesk**. The installer shows its progress.
+5. If Windows shows a publisher prompt, click **Run**.
+6. At the prompt **Start NewsDesk now? (y/n)**, enter `y`.
+7. Click **Add the starter feeds**, **Add a feed**, or **Import a file**.
 
 Windows can show the prompt “The publisher could not be verified. Are you
 sure you want to run this software?” for a script from the internet. The
 installer removes the download mark from the installed copy. Windows then
 opens the installed copy from the shortcut without this prompt.
 
-To prevent the Windows publisher prompt, use these steps before you extract the
-ZIP file.
+If you got the ZIP file from the NewsDesk release page, you can prevent the
+Windows publisher prompt. Do these steps before you extract the ZIP file.
 
 1. Right-click the ZIP file.
 2. Click **Properties**.
@@ -195,7 +196,8 @@ changes the column width, title size, spacing, and image height.
 1. Open **Settings > Connection**.
 2. Click **Test connection**.
 3. Open an issue on the [NewsDesk GitHub page](https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/issues).
-4. Add a screenshot of the result.
+4. Remove private data from the screenshot of the result.
+5. Add the screenshot to the issue.
 
 ### The CISA feed does not download
 
@@ -213,7 +215,8 @@ each website again until it restarts.
 Version 1.0.7 corrected a shutdown problem with background windows. If you
 use a version before 1.0.7, update NewsDesk. Start it from the shortcut. If the
 problem occurs again, include the related shutdown and error messages from
-`app.log` in your report.
+`app.log` in your report. Remove private feed addresses, access tokens, and
+personal data from the messages before you post them.
 
 ### NewsDesk is still running
 
