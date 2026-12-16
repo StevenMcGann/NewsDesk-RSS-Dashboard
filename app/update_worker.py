@@ -15,6 +15,7 @@ APP_DIR = Path(__file__).resolve().parent
 sys.path[:0] = [str(APP_DIR), str(APP_DIR / "vendor")]
 
 import config  # noqa: E402
+from http_framing import CheckContentLength  # noqa: E402
 from installer import AppReplacement, InstallError, running_from  # noqa: E402
 from update_package import cache_root, eligibility, package_version, proof, read_job, write_record  # noqa: E402
 
@@ -83,7 +84,7 @@ def launch_app(record, job_path=None):
 def wait_healthy(child, record, timeout=60, phase="starting"):
     deadline = time.monotonic() + timeout
     version = record["version"] if phase == "starting" else record["previous_version"]
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), CheckContentLength())
     while time.monotonic() < deadline:
         if child.poll() is not None:
             raise InstallError("The replacement app did not start")

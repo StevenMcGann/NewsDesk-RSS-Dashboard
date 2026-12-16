@@ -12,6 +12,7 @@ import urllib.parse
 import urllib.request
 
 from fetcher import FetchError, USER_AGENT, _powershell_exe, _ssl_context
+from http_framing import CheckContentLength
 from winhttp_client import DownloadTimeout, ResponseTooLarge
 
 MAX_ARCHIVE = 128 * 1024 * 1024
@@ -153,7 +154,8 @@ class ReleaseDownloader:
         return status, headers
 
     def _python(self, url, path, size, deadline, cancel, progress):
-        opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=_ssl_context()))
+        opener = urllib.request.build_opener(CheckContentLength(), NoRedirect(),
+                                             urllib.request.HTTPSHandler(context=_ssl_context()))
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/octet-stream",
                                                        "Accept-Encoding": "identity"})
         try:

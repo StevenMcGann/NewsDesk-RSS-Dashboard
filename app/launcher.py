@@ -24,6 +24,7 @@ import webbrowser  # noqa: E402
 
 import config  # noqa: E402
 from fetcher import Fetcher  # noqa: E402
+from http_framing import CheckContentLength  # noqa: E402
 from refresher import Refresher  # noqa: E402
 from server import App, create_server  # noqa: E402
 from store import Store  # noqa: E402
@@ -145,7 +146,8 @@ def running_url(data: Path, wait: float):
         try:
             port = json.loads((data / "instance.json").read_text(encoding="utf-8"))["port"]
             url = f"http://127.0.0.1:{port}/"
-            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url + "api/ping", timeout=2) as r:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), CheckContentLength())
+            with opener.open(url + "api/ping", timeout=2) as r:
                 if json.loads(r.read()).get("app") == "newsdesk":
                     return url
         except (OSError, ValueError, KeyError):

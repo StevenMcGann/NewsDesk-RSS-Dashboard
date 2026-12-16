@@ -23,6 +23,7 @@ import urllib.request
 import zlib
 from dataclasses import dataclass
 
+from http_framing import CheckContentLength, InvalidContentLength
 from winhttp_client import DownloadTimeout, ResponseTooLarge, WinHttpClient
 
 log = logging.getLogger(__name__)
@@ -257,7 +258,7 @@ class Fetcher:
         for handler in (urllib.request.ProxyHandler(), urllib.request.UnknownHandler(),
                         urllib.request.HTTPHandler(), urllib.request.HTTPSHandler(context=self._ctx),
                         urllib.request.HTTPDefaultErrorHandler(), _Redirects(block_local),
-                        urllib.request.HTTPErrorProcessor()):
+                        CheckContentLength(), urllib.request.HTTPErrorProcessor()):
             opener.add_handler(handler)
         try:
             deadline = time.monotonic() + TOTAL_TIMEOUT
@@ -266,6 +267,8 @@ class Fetcher:
                 body = _decompress(raw, resp.headers.get("Content-Encoding", ""))
                 return Response(resp.status, resp.geturl(), body, resp.headers.get("Content-Type", ""),
                                 resp.headers.get("ETag"), resp.headers.get("Last-Modified"), "python")
+        except InvalidContentLength as e:
+            raise FetchError(str(e)) from None
         except urllib.error.HTTPError as e:
             if e.code == 304:
                 return Response(304, url, b"", "", etag, last_modified, "python")

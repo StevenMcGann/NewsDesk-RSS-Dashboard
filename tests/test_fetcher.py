@@ -1,11 +1,13 @@
 import gzip
 import os
+import sys
 import threading
 import time
 import unittest
 import urllib.parse
 import urllib.request
 import zlib
+from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
@@ -128,6 +130,55 @@ class TransportTest(unittest.TestCase):
             yield "windows", f.windows.get
         if f.winhttp.available:
             yield "winhttp", f.get_winhttp
+
+    def test_https_closes_ambiguous_responses(self):
+        cases = [("1", "2"), ("1, 2",), ("1, 1",), ("",), ("1_0",), ("\u0661",)]
+        limit = sys.get_int_max_str_digits()
+        if 0 < limit < 65536:
+            cases.append(("1" * (limit + 1),))
+        for values in cases:
+            with self.subTest(values=values):
+                response = mock.Mock(headers=Message())
+                for value in values:
+                    response.headers["Content-Length"] = value
+                with self.assertRaises(fetcher.InvalidContentLength):
+                    fetcher.CheckContentLength().https_response(None, response)
+                response.close.assert_called_once_with()
+                response.read.assert_not_called()
+
+    def test_python_checks_framing_before_reading_or_redirecting(self):
+        hits = []
+        lengths = {"/valid": ["2"], "/same": ["02", "2"], "/absent": [],
+                   "/conflict": ["2", "3"], "/joined": ["2, 3"], "/invalid": ["+2"],
+                   "/redirect": ["0", "2"], "/cached": ["2", "3"]}
+
+        class Handler(_Quiet):
+            def do_GET(self):
+                hits.append(self.path)
+                self.send_response({"/redirect": 302, "/cached": 304}.get(self.path, 200))
+                if self.path == "/redirect":
+                    self.send_header("Location", "/valid")
+                for value in lengths[self.path]:
+                    self.send_header("content-length", value)
+                self.end_headers()
+                if self.path not in ("/redirect", "/cached"):
+                    self.wfile.write(b"ok")
+
+        srv = _serve(Handler)
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        f = Fetcher()
+        self.addCleanup(f.close)
+        url = f"http://127.0.0.1:{srv.server_port}"
+        for path in ("/valid", "/same", "/absent"):
+            self.assertEqual(f.get_python(url + path).body, b"ok")
+        hits.clear()
+        for path in ("/conflict", "/joined", "/invalid", "/redirect", "/cached"):
+            with self.subTest(path=path):
+                with self.assertRaises(FetchError) as caught:
+                    f.get_python(url + path)
+                self.assertFalse(caught.exception.network)
+        self.assertNotIn("/valid", hits)
 
     def test_total_deadline_stops_a_trickling_response(self):
         srv = _serve(_Trickle)

@@ -18,9 +18,9 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$PythonVersion = '3.14.10',
-    # SHA-256 published on https://www.python.org/downloads/release/python-31410/
-    [string]$PythonSha256 = '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159',
+    [string]$PythonVersion = '3.14.11',
+    # SHA-256 published on https://www.python.org/downloads/release/python-31411/
+    [string]$PythonSha256 = '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964',
     [switch]$Test
 )
 $ErrorActionPreference = 'Stop'

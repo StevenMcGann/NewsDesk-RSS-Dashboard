@@ -208,6 +208,8 @@ class StreamingDownloadTest(unittest.TestCase):
                 body = b"a" * (200000 if self.path != "/short" else 1)
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
+                if self.path == "/conflict":
+                    self.send_header("Content-Length", "1")
                 self.end_headers()
                 try:
                     self.wfile.write(body)
@@ -248,6 +250,17 @@ class StreamingDownloadTest(unittest.TestCase):
                 with self.assertRaises(update_download.UpdateCancelled):
                     downloader.download(self.url + "/data", target, 200000, cancelled, lambda n: cancelled.set())
             f.close()
+
+    def test_python_rejects_conflicting_lengths_before_creating_a_file(self):
+        f = Fetcher(lambda: "python")
+        self.addCleanup(f.close)
+        url = self.url + "/conflict"
+        downloader = update_download.ReleaseDownloader(f, validate=lambda value: self.assertEqual(value, url))
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "release.zip"
+            with self.assertRaisesRegex(ValueError, "Content-Length"):
+                downloader.download(url, target, 200000, threading.Event())
+            self.assertFalse(target.exists())
 
     def test_production_url_policy_and_initial_cancel(self):
         for url in ("http://github.com/a", "https://github.com.evil.test/a", "https://user@github.com/a",
