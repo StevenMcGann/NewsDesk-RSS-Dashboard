@@ -131,10 +131,14 @@ same release draft. Verify all four asset digests and the signature with the
 pinned key before publication. Check the published assets again. Do not
 publish a release as automatically installable if any check fails.
 
-At the final handoff, NewsDesk saves the authenticated version in the local data
-folder. This prevents repeated automatic installation after a rollback.
-If preparation fails or stops before the handoff, NewsDesk can try again in
-a later session. Use the manual update dialog to try again immediately.
+Before the final handoff, NewsDesk saves a pending attempt in the local data
+folder. The durable job record proves if the handoff occurred. NewsDesk
+reconciles an unfinished history write with that record. NewsDesk keeps the
+referenced recovery record until reconciliation. This prevents repeated
+automatic installation after a rollback. If preparation fails or stops before
+the handoff, NewsDesk can try again in a later session, or after six hours
+if it runs with all windows closed. If the record is not readable, use the
+manual update dialog.
 NewsDesk does not send installation results, settings or reading history.
 
 ## Interrupted updates

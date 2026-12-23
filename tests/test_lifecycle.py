@@ -112,6 +112,16 @@ class WindowLifetimeTest(unittest.TestCase):
         self.now += 3600
         self.assertIsNone(self.windows.shutdown_reason(stay=True))
 
+    def test_headless_replacement_inherits_confirmed_idle_state(self):
+        self.assertFalse(self.windows.closed_for_update())
+        self.windows.inherit_closed()
+        self.assertFalse(self.windows.closed_for_update())
+        self.now += 25
+        self.assertTrue(self.windows.closed_for_update())
+        self.assertIsNone(self.windows.shutdown_reason(stay=True))
+        self.windows.heartbeat("new-reader")
+        self.assertFalse(self.windows.closed_for_update())
+
     def test_automatic_handoff_refuses_a_reopened_reader(self):
         self.windows.heartbeat("one")
         self.windows.bye("one")

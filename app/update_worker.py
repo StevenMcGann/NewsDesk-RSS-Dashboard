@@ -142,6 +142,17 @@ def cleanup_previous(target, current):
             record = read_job(directory / "job.json")
             if record.get("phase") not in ("committed", "cancelled") or Path(record["target"]).resolve() != target:
                 continue
+            # Preserve a job referenced by pending automatic history until
+            # the app can reconcile it. A manual update must not remove that
+            # evidence after an interrupted history write.
+            try:
+                history = json.loads((Path(record["data_dir"]) / "automatic-update-attempt.json").read_text(encoding="utf-8"))
+                pending = history.get("pending") if isinstance(history, dict) else None
+                if pending is not None:
+                    if not isinstance(pending, dict) or pending.get("id") == record["id"]:
+                        continue
+            except FileNotFoundError:
+                pass
             status = json.loads((directory / "worker.json").read_text(encoding="utf-8"))
             try:
                 process = ParentProcess(status["pid"])

@@ -11,10 +11,12 @@ from unittest import mock
 
 import _path  # noqa: F401
 import config
+import launcher
 from lifecycle import WindowTracker, CLOSE_GRACE
 import update_manager
 import update_package
 import update_signature
+import update_worker
 import updates
 from test_updates import FakeFetcher, FakeSettings
 from test_updater import release
@@ -203,6 +205,92 @@ class AutomaticManagerTest(unittest.TestCase):
                 mock.patch.object(self.manager, "start") as start:
             self.assertFalse(self.manager.try_automatic_on_close())
             start.assert_not_called()
+
+    def _prepared_job(self, base):
+        directory = base / ("b" * 32)
+        directory.mkdir(parents=True)
+        record = {"format": 1, "id": directory.name, "nonce": "c" * 64, "target": str(self.manager.root),
+                  "payload": str(directory / "extracted" / "NewsDesk"), "data_dir": str(self.path),
+                  "version": "99.0.0", "previous_version": config.VERSION, "phase": "prepared", "automatic": True}
+        path = directory / "job.json"
+        update_package.write_record(path, record)
+        return path, record
+
+    def test_failed_handoff_write_preserves_automatic_retry(self):
+        base = self.path / "cache"
+        path, record = self._prepared_job(base)
+        def failing_write(destination, value):
+            if destination == path:
+                raise OSError("Injected handoff replacement failure")
+            update_package.write_record(destination, value)
+        with mock.patch.object(update_manager, "cache_root", return_value=base), \
+                mock.patch.object(update_package, "cache_root", return_value=base), \
+                mock.patch.object(update_manager, "write_record", side_effect=failing_write):
+            record["phase"] = "handoff"
+            with self.assertRaises(OSError):
+                self.manager._persist_handoff(path, record, True)
+            self.assertNotIn("handoff_committed", record)
+            self.assertEqual(update_package.read_job(path)["phase"], "prepared")
+            self.assertEqual(self.manager._automatic_attempts(), [])
+            # Even if the cancellation write fails too, the prepared record
+            # permits a later session to retry. A cancellation record also does.
+            record["phase"] = "cancelled"
+            update_package.write_record(path, record)
+            self.assertEqual(self.manager._automatic_attempts(), [])
+            record["phase"] = "failed"  # worker timed out before handoff
+            update_package.write_record(path, record)
+            self.assertEqual(self.manager._automatic_attempts(), [])
+
+    def test_pending_history_recovers_durable_handoff_and_rollback(self):
+        base = self.path / "cache"
+        path, record = self._prepared_job(base)
+        with mock.patch.object(update_manager, "cache_root", return_value=base), \
+                mock.patch.object(update_package, "cache_root", return_value=base):
+            record["phase"] = "handoff"
+            # Simulate a durable handoff followed by crash/failure to write
+            # finalized history. Pending intent must still suppress retry.
+            final = self.manager._persist_handoff(path, record, True)
+            self.assertEqual(final, {"versions": ["99.0.0"]})
+            self.assertEqual(self.manager._automatic_attempts(), ["99.0.0"])
+            record["phase"] = "rolled_back"
+            update_package.write_record(path, record)
+            self.assertEqual(self.manager._automatic_attempts(), ["99.0.0"])
+
+    def test_pending_history_preserves_recovery_evidence_during_cleanup(self):
+        base = self.path / "cache"
+        path, record = self._prepared_job(base)
+        record["phase"] = "cancelled"
+        update_package.write_record(path, record)
+        update_package.write_record(self.path / "automatic-update-attempt.json",
+                                    {"versions": [], "pending": {"id": record["id"], "version": record["version"]}})
+        with mock.patch.object(update_worker, "cache_root", return_value=base), \
+                mock.patch.object(update_package, "cache_root", return_value=base), \
+                mock.patch.object(update_worker, "AppReplacement") as replacement:
+            update_worker.cleanup_previous(self.manager.root, base / "current")
+            self.assertTrue(path.is_file())
+            replacement.assert_not_called()
+
+    def test_watchdog_checks_closed_windows_in_stay_mode(self):
+        app = mock.Mock()
+        app.windows.shutdown_reason.side_effect = [None, "Quit requested"]
+        app.windows.closed_for_update.return_value = True
+        app.updates.manager.try_automatic_on_close.return_value = True
+        server = mock.Mock()
+        with mock.patch.object(launcher.time, "sleep"):
+            launcher.watchdog(app, server, stay=True)
+        app.updates.manager.try_automatic_on_close.assert_called_once_with()
+        server.shutdown.assert_called_once_with()
+
+    def test_stay_preparation_retry_is_bounded_not_permanently_disabled(self):
+        with mock.patch.object(update_manager, "eligibility", return_value=None), \
+                mock.patch.object(update_signature, "signing_ready", return_value=True), \
+                mock.patch.object(self.manager, "start") as start, \
+                mock.patch.object(update_manager.time, "monotonic", return_value=100) as clock:
+            self.assertTrue(self.manager.try_automatic_on_close())
+            self.assertFalse(self.manager.try_automatic_on_close())
+            clock.return_value += update_manager.AUTO_RETRY_SECONDS
+            self.assertTrue(self.manager.try_automatic_on_close())
+            self.assertEqual(start.call_count, 2)
 
     def test_signed_regular_update_requires_all_mode(self):
         with mock.patch.object(update_signature, "signing_ready", return_value=True):

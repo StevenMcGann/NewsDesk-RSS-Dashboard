@@ -82,7 +82,10 @@ if fixture.get("signing_modulus"):
     # by the real CNG implementation, not a monkeypatched verification result.
     update_signature.PUBLIC_MODULUS_HEX = fixture["signing_modulus"]
     lifecycle.CLOSE_GRACE = 1
-raise SystemExit(launcher.main(["--no-window", "--port", "0", "--data", fixture["data"]]))
+args = ["--no-window", "--port", "0", "--data", fixture["data"]]
+if fixture.get("stay"):
+    args.append("--stay")
+raise SystemExit(launcher.main(args))
 '''
 
 
@@ -172,7 +175,7 @@ def run_case(candidate, base, mode, interactive=False, hold_seconds=0):
     data.mkdir()
     settings = Settings(data / "settings.json")
     settings.update({"check_updates": False, "first_run_done": True, "theme": "dark", "save_folder": str(data / "Saved")})
-    if mode == "automatic":
+    if mode in ("automatic", "automatic-stay"):
         settings.update({"check_updates": True, "automatic_updates": "security"})
     saved_settings = (data / "settings.json").read_bytes()
     saved_note = data / "Saved" / "keep.md"
@@ -214,7 +217,7 @@ def run_case(candidate, base, mode, interactive=False, hold_seconds=0):
     checksum = archive.with_name(archive.name + ".sha256")
     checksum.write_text(digest + " *" + archive.name + "\n", encoding="ascii")
     assets, downloads = [], {}
-    modulus, signed_files = sign_fixture(archive, future, root) if mode == "automatic" else (None, ())
+    modulus, signed_files = sign_fixture(archive, future, root) if mode.startswith("automatic") else (None, ())
     for identifier, path in enumerate((archive, checksum, *signed_files), 10):
         url = f"https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/releases/download/v{future}/{path.name}"
         assets.append({"id": identifier, "name": path.name, "state": "uploaded", "size": path.stat().st_size,
@@ -226,6 +229,7 @@ def run_case(candidate, base, mode, interactive=False, hold_seconds=0):
                            "html_url": f"https://github.com/StevenMcGann/NewsDesk-RSS-Dashboard/releases/tag/v{future}",
                            "body": "Offline acceptance test: this is not a published release.\n<img src='https://example.invalid/never-load' onerror='alert(1)'>\n- Verify progress, Cancel and restart."}}
     fixture["signing_modulus"] = modulus
+    fixture["stay"] = mode == "automatic-stay"
     manifest = root / "fixture.json"
     manifest.write_text(json.dumps(fixture), encoding="utf-8")
     runner = root / "runner.py"
@@ -239,7 +243,7 @@ def run_case(candidate, base, mode, interactive=False, hold_seconds=0):
         instance, token = wait_instance(data, current)
         if interactive:
             print(json.dumps({"mode": mode, "url": f"http://127.0.0.1:{instance['port']}/", "fixture_only": True}), flush=True)
-        elif mode == "automatic":
+        elif mode.startswith("automatic"):
             port = instance["port"]
             for window in ("reader-one", "reader-two"):
                 code, _ = request(port, "POST", "/api/heartbeat", {"window_id": window}, token)
@@ -279,8 +283,9 @@ def run_case(candidate, base, mode, interactive=False, hold_seconds=0):
         assert result, "No terminal update transaction; fixture files were preserved"
         expected_phase = "rolled_back" if mode == "rollback" else "committed"
         assert result["phase"] == expected_phase, result
-        if mode == "automatic":
+        if mode.startswith("automatic"):
             assert result["automatic"] is True and result["window_ids"] == []
+            assert result["stay"] == (mode == "automatic-stay")
             history = json.loads((data / "automatic-update-attempt.json").read_text(encoding="utf-8"))
             assert history["versions"] == [future]
         expected_version = current if mode == "rollback" else future
@@ -335,7 +340,7 @@ def run_case(candidate, base, mode, interactive=False, hold_seconds=0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parent.parent / "dist" / "NewsDesk")
-    parser.add_argument("--mode", choices=("all", "portable", "installed", "rollback", "automatic"), default="all")
+    parser.add_argument("--mode", choices=("all", "portable", "installed", "rollback", "automatic", "automatic-stay"), default="all")
     parser.add_argument("--interactive", action="store_true")
     parser.add_argument("--hold-seconds", type=int, default=0, help="hold the updated interactive fixture open without a console prompt")
     parser.add_argument("--keep", action="store_true", help="retain the disposable fixtures for inspection")
@@ -347,9 +352,9 @@ def main():
     parent = pathlib.Path(tempfile.gettempdir()).resolve()
     base = pathlib.Path(tempfile.mkdtemp(prefix="newsdesk-updater-acceptance-", dir=parent)).resolve()
     assert base.parent == parent and base.name.startswith("newsdesk-updater-acceptance-")
-    if args.interactive and args.mode == "automatic":
+    if args.interactive and args.mode.startswith("automatic"):
         parser.error("The automatic case uses the offline window-close fixture; omit --interactive")
-    modes = ("portable", "installed", "rollback") if args.interactive else ("portable", "installed", "rollback", "automatic")
+    modes = ("portable", "installed", "rollback") if args.interactive else ("portable", "installed", "rollback", "automatic", "automatic-stay")
     if args.mode != "all":
         modes = (args.mode,)
     success = False

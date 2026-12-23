@@ -161,7 +161,7 @@ User data in `%APPDATA%\NewsDesk`:
 - A tag newer than `config.VERSION` (for example `v1.1.0`) shows a sidebar note linking to the release page. Only links under the repo's `/releases/` are used; anything else falls back to the releases page.
 - In **Notify only** mode, NewsDesk gets release metadata but does not download or run an update. "Not now" saves the version in settings.
 - The installation settings can permit signed security updates or all signed stable updates. NewsDesk starts an automatic update after all registered windows close. It checks the manifest with the public key in the installed app, then checks the ZIP, checksum and package. It does not install an unsigned update automatically.
-- The final close check and handoff share the window registration lock. If preparation fails before the handoff, NewsDesk can try again in a later session. A version that reaches the handoff is not installed automatically again after rollback. Turning off version checks also stops automatic installation.
+- The final close check and handoff share the window registration lock. If preparation fails before the handoff, NewsDesk can try again in a later session or after six hours while it runs with all windows closed. A pending history entry is reconciled from the durable job record. A version that reaches the handoff is not installed automatically again after rollback. Turning off version checks also stops automatic installation.
 - A 404 means no release exists yet, which is not treated as an error.
 
 **Pruning.**

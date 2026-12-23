@@ -47,6 +47,13 @@ class WindowTracker:
                 self._seen_window = True
                 self._closed_at = None
 
+    def inherit_closed(self):
+        """Restore explicit idle state after an automatic headless restart."""
+        with self._lock:
+            if not self._open and not self._seen_window:
+                self._seen_window = True
+                self._closed_at = self._clock()
+
     def heartbeat(self, identifier):
         identifier = window_id(identifier)
         with self._lock:

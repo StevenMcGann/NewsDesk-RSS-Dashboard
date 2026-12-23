@@ -109,8 +109,9 @@ manual installation. NewsDesk does not restart a window that you have closed.
 If you open a window during preparation, NewsDesk stops the automatic update
 before installation. If automatic installation fails, use **Update** to check
 the result and install manually. A failure before installation permits another
-automatic attempt in a later session. After installation starts, NewsDesk does
-not install the same version automatically again after a rollback.
+automatic attempt in a later session or after six hours if the app stays open
+with all windows closed. After installation starts, NewsDesk does not install
+the same version automatically again after a rollback.
 
 To stop automatic checks and installations, set **Check for new versions**
 to off. NewsDesk does not send your settings, feeds, reading history, or
