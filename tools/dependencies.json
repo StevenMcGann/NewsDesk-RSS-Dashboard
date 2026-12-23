@@ -14,6 +14,7 @@
     {"name": "Lucide icons", "ecosystem": "npm", "package": "lucide-static", "version": "1.54.0"},
     {"name": "Python (embeddable, bundled in the zip)", "ecosystem": "python.org", "package": "python", "version": "3.14.11",
      "reviewed": {
+       "CVE-2026-19552": "Python 3.14.11 is affected. NewsDesk does not use ssl.get_server_certificate(). The HTTPS clients use ssl.create_default_context() for hostname checks. Check this result again after changes to the HTTPS clients or Python.",
        "CVE-2026-147483": "Python 3.14.11 is affected. NewsDesk uses CheckContentLength in app/http_framing.py for all urllib clients in the application. It closes responses with conflicting lengths before a read or redirect. Feedparser receives a BytesIO stream. Check this control again when the HTTP clients or the Python version change.",
        "CVE-2026-124249": "Requires a shared Python CookieJar processing expired Set-Cookie headers. NewsDesk's Python fetcher has an explicit handler list without HTTPCookieProcessor (app/fetcher.py); feeds.py parses an already-fetched BytesIO stream. Update and loopback clients also install no cookie handler, and Windows transports do not use Python cookiejar. Reassess if Python cookie handling is added."
      }}
