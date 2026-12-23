@@ -65,7 +65,8 @@ updates only** and **All stable updates**. Automatic installation starts only
 after all registered windows explicitly close and the close delay ends.
 A window that does not send a heartbeat is not a closed window. Opening a
 window during preparation or changing the update settings can stop installation.
-The app checks these conditions again before the handoff. The worker uses the
+The final closed-window check and handoff use the window registration lock.
+A window that registers before the handoff prevents automatic installation. The worker uses the
 existing data backup, version check and rollback procedure. It does not open a
 window after an automatic update.
 
@@ -81,26 +82,32 @@ The existing manual update is still available.
 
 ### Prepare the trust key
 
-Automatic installation is disabled until a reviewed bootstrap release contains
-the owner's public RSA-3072 modulus in
-`app/update_signature.py` (`PUBLIC_MODULUS_HEX`). The exponent must be 65537.
-Use a private key stored offline and protected from other applications. Never
-put the private key in Git, a release asset, an Actions log or the app.
-The fixture in the tests is not a trusted release key.
+Automatic installation requires a reviewed bootstrap release with the owner's
+public RSA-3072 modulus in `app/update_signature.py` (`PUBLIC_MODULUS_HEX`).
+The public exponent is 65537. The owner keeps the private key in the
+Windows CurrentUser personal certificate store with a non-exportable software
+key. This key is not a certificate authority or a Windows trust root. It
+signs the NewsDesk manifest only. Do not put the private key in Git, a release
+asset, an Actions log or the app. The test fixture is not a trusted release key.
 
-Use these commands on a trusted offline release computer with OpenSSL, after
-the owner prepares the key file. Verify the exact public modulus with the
-owner independently before it becomes part of a bootstrap release:
+On the owner's Windows computer, find the signing certificate:
 
 ```powershell
-openssl rsa -in release-key.pem -modulus -noout
-openssl pkey -in release-key.pem -pubout -out release-public.pem
+Get-ChildItem Cert:\CurrentUser\My |
+    Where-Object Subject -eq 'CN=NewsDesk Release Signing' |
+    Select-Object Thumbprint, HasPrivateKey, NotAfter
 ```
 
-Do not enable automatic installation for existing users until they manually
-install the reviewed bootstrap. Do not add a key from release metadata or
-from the test fixture. To change a trusted key, prepare a reviewed manual
-bootstrap release. An unsigned remote key change is not permitted.
+Use only the certificate whose public key matches the pin. The signing tool
+checks the public key and will not export the private key. Signing requires
+the owner account on this computer. The software key is not hardware-backed
+and has no portable backup. If the key or owner profile is lost, prepare a
+reviewed manual bootstrap release with a new key. Do not add a key from
+release metadata or from the test fixture.
+
+Existing users must install the reviewed bootstrap before they can receive
+automatic updates. The manual update is still available. An unsigned remote
+key change is not permitted.
 
 ### Sign a release
 
@@ -114,12 +121,12 @@ if no minimum secure version applies. Do not change the ZIP or manifest
 after signing.
 
 ```powershell
-py -3.12 tools/make_release_manifest.py NewsDesk-1.2.0.zip --kind security --security-floor 1.2.0
-openssl dgst -sha256 -sign release-key.pem -out NewsDesk-1.2.0.zip.release.sig NewsDesk-1.2.0.zip.release.json
-openssl dgst -sha256 -verify release-public.pem -signature NewsDesk-1.2.0.zip.release.sig NewsDesk-1.2.0.zip.release.json
+pwsh -File tools/Sign-NewsDeskRelease.ps1 -Archive NewsDesk-1.2.0.zip -Kind security -SecurityFloor 1.2.0 -CertificateThumbprint <thumbprint>
 ```
 
-Upload the manifest and binary signature with the ZIP and its checksum to the
+The tool checks the ZIP checksum, package version and public key. It creates the
+manifest, signs it and verifies the signature. Upload the manifest and binary
+signature with the ZIP and its checksum to the
 same release draft. Verify all four asset digests and the signature with the
 pinned key before publication. Check the published assets again. Do not
 publish a release as automatically installable if any check fails.

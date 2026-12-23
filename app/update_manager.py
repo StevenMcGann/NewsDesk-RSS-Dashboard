@@ -119,9 +119,10 @@ class UpdateManager:
             return "notify"
         return settings.get("automatic_updates")
 
-    def _require_automatic(self, kind=None):
+    def _require_automatic(self, kind=None, check_window=True):
         mode = self._auto_mode()
-        if (not update_signature.signing_ready() or not self._app.windows.closed_for_update()
+        if (not update_signature.signing_ready()
+                or (check_window and not self._app.windows.closed_for_update())
                 or mode not in ("security", "all") or (kind == "regular" and mode != "all")):
             raise UpdateCancelled("Automatic installation no longer meets the selected conditions")
 
@@ -311,19 +312,27 @@ class UpdateManager:
                 if settings.exists():
                     shutil.copy2(settings, backup / "settings.json")
                 write_record(backup / "manifest.json", {"settings_present": settings.exists()})
-            with self._lock:
-                self._check_cancel()
-                if automatic:
-                    self._require_automatic(kind)
-                # Every authenticated window can obtain this read-only reconnect
-                # nonce; it is never the API launch token and is never sent to ping.
+            def commit_handoff(window_ids):
+                nonlocal handed_off
+                record["phase"] = "handoff"
+                record["window_ids"] = window_ids
+                write_record(job_path, record)
+                handed_off = True
+                # The reconnect nonce is not the API launch token.
                 self._set(phase="restarting", can_cancel=False,
                           reconnect={"id": record["id"], "nonce": nonce, "version": record["version"],
                                      "previous_version": config.VERSION, "port": self._app.port})
-                record["phase"] = "handoff"
-                record["window_ids"] = self._app.windows.open_ids()
-                write_record(job_path, record)
-                handed_off = True
+
+            with self._lock:
+                self._check_cancel()
+                if automatic:
+                    self._require_automatic(kind, check_window=False)
+                    # Both the closed-reader check and the durable transition
+                    # occur under the same lock as window registration.
+                    if not self._app.windows.commit_closed_handoff(lambda: commit_handoff([])):
+                        raise UpdateCancelled("A reader opened before the automatic update could install")
+                else:
+                    commit_handoff(self._app.windows.open_ids())
             # Give foreground windows one status poll to save their view/context.
             time.sleep(2)
             self._app.windows.request_quit()
