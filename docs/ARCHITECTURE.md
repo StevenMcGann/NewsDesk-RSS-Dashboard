@@ -155,11 +155,13 @@ User data in `%APPDATA%\NewsDesk`:
   - Signing needs a code-signing certificate tied to a verified identity.
   - SmartScreen may still warn until the signed file builds up download reputation.
 
-**Update check: tell the user, never act.**
+**Update checks and optional installation.**
 - `app/updates.py` gets release metadata from `api.github.com/repos/StevenMcGann/NewsDesk-RSS-Dashboard/releases/latest` 30 seconds after startup if the last check was at least 15 minutes ago. Then it checks the time at 10-minute intervals and gets the metadata every six hours. It uses the configured download method and proxy.
 - The result is saved in `update.json` in the data folder, and the UI receives it with `/api/state` and every heartbeat.
 - A tag newer than `config.VERSION` (for example `v1.1.0`) shows a sidebar note linking to the release page. Only links under the repo's `/releases/` are used; anything else falls back to the releases page.
-- Nothing is downloaded or run. "Not now" stores the dismissed version in settings, and the check can be turned off.
+- In **Notify only** mode, NewsDesk gets release metadata but does not download or run an update. "Not now" saves the version in settings.
+- The installation settings can permit signed security updates or all signed stable updates. NewsDesk starts an automatic update after all registered windows close. It checks the manifest with the public key in the installed app, then checks the ZIP, checksum and package. It does not install an unsigned update automatically.
+- The final close check and handoff share the window registration lock. If preparation fails before the handoff, NewsDesk can try again in a later session. A version that reaches the handoff is not installed automatically again after rollback. Turning off version checks also stops automatic installation.
 - A 404 means no release exists yet, which is not treated as an error.
 
 **Pruning.**

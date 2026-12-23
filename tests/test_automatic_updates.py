@@ -156,7 +156,9 @@ class AutomaticManagerTest(unittest.TestCase):
             self.manager._thread.join(5)
             self.assertEqual(len(downloads), 3)
             self.assertTrue(downloads[2].endswith(".zip"))
-            self.assertEqual(self.manager._automatic_attempts(), ["99.0.0"])
+            # No handoff occurred, so a cancelled/network-interrupted
+            # preparation must not permanently block the signed version.
+            self.assertEqual(self.manager._automatic_attempts(), [])
             popen.assert_not_called()
             self.assertEqual(self.windows.shutdown_reason(), "All registered windows closed")
 
@@ -193,6 +195,14 @@ class AutomaticManagerTest(unittest.TestCase):
         with mock.patch.object(update_manager, "eligibility", return_value=None), \
                 mock.patch.object(update_signature, "signing_ready", return_value=True):
             self.assertFalse(self.manager.try_automatic_on_close())
+
+    def test_previous_durable_handoff_blocks_another_automatic_attempt(self):
+        update_package.write_record(self.path / "automatic-update-attempt.json", {"versions": ["99.0.0"]})
+        with mock.patch.object(update_manager, "eligibility", return_value=None), \
+                mock.patch.object(update_signature, "signing_ready", return_value=True), \
+                mock.patch.object(self.manager, "start") as start:
+            self.assertFalse(self.manager.try_automatic_on_close())
+            start.assert_not_called()
 
     def test_signed_regular_update_requires_all_mode(self):
         with mock.patch.object(update_signature, "signing_ready", return_value=True):

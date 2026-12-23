@@ -244,11 +244,8 @@ class UpdateManager:
                     verify_file(target, asset)
                 kind = update_signature.verify_manifest(manifest_path.read_bytes(), sig_path.read_bytes(), candidate)
                 self._require_automatic(kind)
-                versions = self._automatic_attempts()
-                if candidate["version"] in versions:
+                if candidate["version"] in self._automatic_attempts():
                     raise UpdateCancelled("This automatic update was already tried; use manual update")
-                write_record(self.data_dir / "automatic-update-attempt.json",
-                             {"versions": [*versions[-127:], candidate["version"]]})
             self._set(phase="downloading", version=candidate["version"], total=candidate["archive"]["size"])
             downloader.download(candidate["archive"]["url"], archive, candidate["archive"]["size"], self._cancel,
                                 lambda n: self._set(bytes=n))
@@ -314,6 +311,16 @@ class UpdateManager:
                 write_record(backup / "manifest.json", {"settings_present": settings.exists()})
             def commit_handoff(window_ids):
                 nonlocal handed_off
+                if automatic:
+                    # Do not permanently skip a security update because the
+                    # reader reopened or a download failed before installation.
+                    # Record only at the final handoff, before the worker can
+                    # replace files, so a rollback cannot retry automatically.
+                    versions = self._automatic_attempts()
+                    if candidate["version"] in versions:
+                        raise UpdateCancelled("This automatic update was already tried; use manual update")
+                    write_record(self.data_dir / "automatic-update-attempt.json",
+                                 {"versions": [*versions[-127:], candidate["version"]]})
                 record["phase"] = "handoff"
                 record["window_ids"] = window_ids
                 write_record(job_path, record)

@@ -131,9 +131,10 @@ same release draft. Verify all four asset digests and the signature with the
 pinned key before publication. Check the published assets again. Do not
 publish a release as automatically installable if any check fails.
 
-The automatic installation attempt stays in the local data folder and prevents
-repeated automatic attempts for the same version after a failure or rollback.
-It contains only version numbers of authenticated attempted releases. Use the manual update dialog to try again.
+At the final handoff, NewsDesk saves the authenticated version in the local data
+folder. This prevents repeated automatic installation after a rollback.
+If preparation fails or stops before the handoff, NewsDesk can try again in
+a later session. Use the manual update dialog to try again immediately.
 NewsDesk does not send installation results, settings or reading history.
 
 ## Interrupted updates
