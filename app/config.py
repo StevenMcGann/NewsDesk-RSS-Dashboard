@@ -43,6 +43,7 @@ SCHEMA = {
     "sidebar_collapsed": (bool, None, False),
     "first_run_done": (bool, None, False),
     "check_updates": (bool, None, True),
+    "automatic_updates": (str, ("notify", "security", "all"), "notify"),
     "update_dismissed": (str, None, ""),  # version whose "update available" note was closed
 }
 

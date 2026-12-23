@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import re
 import secrets
 import shutil
 import sqlite3
@@ -12,12 +13,14 @@ import time
 from pathlib import Path
 
 import config
+import update_signature
 from update_download import ReleaseDownloader, UpdateCancelled
 from update_package import (TERMINAL, cache_root, eligibility, extract_package, parse_version,
                             proof, read_job, verify_checksum, verify_file, write_record)
 
 log = logging.getLogger(__name__)
 ACTIVE = {"checking", "downloading", "verifying", "staging", "preparing", "restarting"}
+AUTO_RETRY_SECONDS = 6 * 3600
 
 
 class UpdateManager:
@@ -31,6 +34,7 @@ class UpdateManager:
         self._worker = None
         self._app = None
         self._thread = None
+        self._automatic_checked = {}
         self.handoff = Path(handoff).resolve() if handoff else None
         if self.handoff is None:
             try:
@@ -74,8 +78,13 @@ class UpdateManager:
     def inherit_windows(self, port):
         if self._inherit_windows:
             record = read_job(self.handoff)
-            if record.get("port") == port:
-                self._app.windows.inherit(record.get("window_ids", []))
+            windows = record.get("window_ids", [])
+            if record.get("automatic") is True and record.get("stay") is True and not windows:
+                # --stay persists across a signed update. The durable handoff
+                # proves the previous process had no registered reader open.
+                self._app.windows.inherit_closed()
+            elif record.get("port") == port:
+                self._app.windows.inherit(windows)
 
     def status(self):
         reason = self._eligibility
@@ -90,7 +99,8 @@ class UpdateManager:
             except (OSError, ValueError):
                 pass
         return {"can_update": reason is None and self.checker.candidate() is not None,
-                "eligibility_reason": reason, "job": job, "last_result": result}
+                "eligibility_reason": reason, "job": job, "last_result": result,
+                "automatic_signing_ready": update_signature.signing_ready()}
 
     def reconnect(self, port):
         if self.handoff:
@@ -110,7 +120,109 @@ class UpdateManager:
         with self._lock:
             self._job.update(values)
 
-    def start(self, identity):
+    def _auto_mode(self):
+        settings = self.checker.settings
+        if not settings.get("check_updates"):
+            return "notify"
+        return settings.get("automatic_updates")
+
+    def _require_automatic(self, kind=None, check_window=True):
+        mode = self._auto_mode()
+        if (not update_signature.signing_ready()
+                or (check_window and not self._app.windows.closed_for_update())
+                or mode not in ("security", "all") or (kind == "regular" and mode != "all")):
+            raise UpdateCancelled("Automatic installation no longer meets the selected conditions")
+
+    def _automatic_attempts(self):
+        attempt = self.data_dir / "automatic-update-attempt.json"
+        try:
+            history = json.loads(attempt.read_text(encoding="utf-8"))
+            versions = history["versions"]
+        except FileNotFoundError:
+            return []
+        except (ValueError, TypeError, KeyError) as error:
+            raise ValueError("Invalid local automatic update history; use manual update") from error
+        if not isinstance(versions, list) or any(not isinstance(value, str) or not parse_version(value)
+                                                 for value in versions):
+            raise ValueError("Invalid local automatic update history; use manual update")
+        pending = history.get("pending")
+        if pending is not None:
+            if (not isinstance(pending, dict) or not isinstance(pending.get("version"), str)
+                    or not parse_version(pending["version"]) or not isinstance(pending.get("id"), str)
+                    or not re.fullmatch(r"[0-9a-f]{32}", pending["id"])):
+                raise ValueError("Invalid pending automatic update; use manual update")
+            # Reconcile a split write from the durable job record. A prepared
+            # or cancelled job has not authorized replacement. An unreadable
+            # record is not proof of either outcome; refuse automatic retry.
+            job = read_job(cache_root().resolve() / pending["id"] / "job.json")
+            if (job["version"] != pending["version"] or job.get("automatic") is not True
+                    or Path(job["target"]).resolve() != self.root
+                    or Path(job["data_dir"]).resolve() != self.data_dir):
+                raise ValueError("Pending automatic update does not match this installation")
+            phase = job.get("phase")
+            if job.get("handoff_committed") is True:
+                if phase not in ("handoff", "installing", "starting", "committed", "rolled_back", "failed"):
+                    raise ValueError("Invalid durable automatic handoff")
+                if pending["version"] not in versions:
+                    versions.append(pending["version"])
+            elif phase not in ("prepared", "cancelled", "failed"):
+                raise ValueError("Automatic handoff state is uncertain; use manual update")
+        return versions
+
+    def _persist_handoff(self, job_path, record, automatic):
+        """Journal intent before the atomic job write, then return final history."""
+        final_history = None
+        if automatic:
+            versions = self._automatic_attempts()
+            if record["version"] in versions:
+                raise UpdateCancelled("This automatic update was already tried; use manual update")
+            versions = versions[-127:]
+            write_record(self.data_dir / "automatic-update-attempt.json",
+                         {"versions": versions,
+                          "pending": {"id": record["id"], "version": record["version"]}})
+            final_history = {"versions": [*versions, record["version"]]}
+            record["handoff_committed"] = True
+        try:
+            write_record(job_path, record)
+        except Exception:
+            # The old durable record remains prepared. Do not carry the
+            # committed marker into a subsequent cancellation record.
+            record.pop("handoff_committed", None)
+            raise
+        return final_history
+
+    def try_automatic_on_close(self):
+        """Called only after every window explicitly closed and close grace elapsed."""
+        try:
+            self._require_automatic()
+            if self.health_mode:
+                return False
+            candidate = self.checker.candidate()
+            version = parse_version(candidate.get("version")) if candidate else None
+            identity = candidate.get("identity") if candidate else None
+            if (not candidate or not isinstance(candidate.get("signed"), dict)
+                    or not isinstance(identity, str) or len(identity) != 64
+                    or not version or version <= parse_version(config.VERSION)):
+                return False
+            with self._lock:
+                now = time.monotonic()
+                self._automatic_checked = {key: ts for key, ts in self._automatic_checked.items()
+                                           if now - ts < AUTO_RETRY_SECONDS}
+                if (self._job and self._job["phase"] in ACTIVE
+                        or candidate["identity"] in self._automatic_checked
+                        or candidate["version"] in self._automatic_attempts()
+                        or self._installation_reason()):
+                    return False
+                # Bound pre-handoff retries even when --stay keeps this process
+                # alive. Authenticated durable handoffs never retry automatically.
+                self._automatic_checked[candidate["identity"]] = now
+                self.start(candidate["identity"], automatic=True)
+            return True
+        except (OSError, ValueError, UpdateCancelled):
+            log.info("Automatic installation was skipped; manual installation is still available")
+            return False
+
+    def start(self, identity, automatic=False):
         if self.health_mode:
             raise ValueError("Wait for the current update to finish starting")
         if not isinstance(identity, str) or len(identity) != 64:
@@ -125,8 +237,13 @@ class UpdateManager:
             candidate = self.checker.candidate()
             if not candidate or candidate["identity"] != identity:
                 raise ValueError("Check the latest release before updating")
+            if automatic:
+                self._require_automatic()
+                if not candidate.get("signed"):
+                    raise ValueError("Automatic installation requires a signed release")
             self._job = {"id": secrets.token_hex(16), "phase": "checking", "bytes": 0,
                          "total": 0, "error": None, "can_cancel": True}
+            self._job["automatic"] = bool(automatic)
             self._job["version"] = candidate["version"]
             self._job["reconnect"] = {"id": self._job["id"], "nonce": secrets.token_hex(32),
                                       "version": candidate["version"], "previous_version": config.VERSION,
@@ -156,6 +273,8 @@ class UpdateManager:
         handed_off = False
         paused = False
         record = None
+        automatic = self._job["automatic"]
+        kind = None
         try:
             self.checker.check()  # Cached metadata can never authorize execution.
             candidate = self.checker.candidate()
@@ -169,6 +288,20 @@ class UpdateManager:
             write_record(directory / "owner.json", {"id": directory.name, "target": str(self.root)})
             archive, checksum = directory / candidate["archive"]["name"], directory / candidate["checksum"]["name"]
             downloader = ReleaseDownloader(self.checker.fetcher)
+            if automatic:
+                self._require_automatic()
+                signed = candidate.get("signed")
+                if not signed:
+                    raise ValueError("Automatic installation requires a signed release")
+                manifest_path, sig_path = directory / signed["manifest"]["name"], directory / signed["signature"]["name"]
+                for target, asset, limit in ((manifest_path, signed["manifest"], update_signature.MANIFEST_LIMIT),
+                                             (sig_path, signed["signature"], update_signature.SIGNATURE_LIMIT)):
+                    downloader.download(asset["url"], target, asset["size"], self._cancel, limit=limit)
+                    verify_file(target, asset)
+                kind = update_signature.verify_manifest(manifest_path.read_bytes(), sig_path.read_bytes(), candidate)
+                self._require_automatic(kind)
+                if candidate["version"] in self._automatic_attempts():
+                    raise UpdateCancelled("This automatic update was already tried; use manual update")
             self._set(phase="downloading", version=candidate["version"], total=candidate["archive"]["size"])
             downloader.download(candidate["archive"]["url"], archive, candidate["archive"]["size"], self._cancel,
                                 lambda n: self._set(bytes=n))
@@ -188,7 +321,7 @@ class UpdateManager:
             record = {"format": 1, "id": directory.name, "nonce": nonce, "target": str(self.root),
                       "payload": str(payload), "data_dir": str(self.data_dir), "version": candidate["version"],
                       "previous_version": config.VERSION, "parent_pid": os.getpid(), "phase": "prepared",
-                      "port": self._app.port, "stay": bool(self.launch.get("stay"))}
+                      "port": self._app.port, "stay": bool(self.launch.get("stay")), "automatic": automatic}
             job_path = directory / "job.json"
             write_record(job_path, record)
             with (directory / "worker.log").open("ab") as worker_log:
@@ -210,6 +343,8 @@ class UpdateManager:
                     raise ValueError("The update helper could not prepare this release")
                 time.sleep(.1)
             # Stop accepting normal API calls before making a consistent snapshot.
+            if automatic:
+                self._require_automatic(kind)
             self._app.maintenance = True
             paused = True
             if not self._app.refresher.pause(120) or not self._app.wait_idle(120):
@@ -230,17 +365,34 @@ class UpdateManager:
                 if settings.exists():
                     shutil.copy2(settings, backup / "settings.json")
                 write_record(backup / "manifest.json", {"settings_present": settings.exists()})
-            with self._lock:
-                self._check_cancel()
-                # Every authenticated window can obtain this read-only reconnect
-                # nonce; it is never the API launch token and is never sent to ping.
+            def commit_handoff(window_ids):
+                nonlocal handed_off
+                record["phase"] = "handoff"
+                record["window_ids"] = window_ids
+                final_history = self._persist_handoff(job_path, record, automatic)
+                handed_off = True
+                if final_history is not None:
+                    try:
+                        write_record(self.data_dir / "automatic-update-attempt.json", final_history)
+                    except OSError:
+                        # The handoff is already durable. The pending entry
+                        # will be reconciled from job.json on the next startup.
+                        log.warning("Automatic update history will be reconciled on the next check")
+                # The reconnect nonce is not the API launch token.
                 self._set(phase="restarting", can_cancel=False,
                           reconnect={"id": record["id"], "nonce": nonce, "version": record["version"],
                                      "previous_version": config.VERSION, "port": self._app.port})
-                record["phase"] = "handoff"
-                record["window_ids"] = self._app.windows.open_ids()
-                write_record(job_path, record)
-                handed_off = True
+
+            with self._lock:
+                self._check_cancel()
+                if automatic:
+                    self._require_automatic(kind, check_window=False)
+                    # Both the closed-reader check and the durable transition
+                    # occur under the same lock as window registration.
+                    if not self._app.windows.commit_closed_handoff(lambda: commit_handoff([])):
+                        raise UpdateCancelled("A reader opened before the automatic update could install")
+                else:
+                    commit_handoff(self._app.windows.open_ids())
             # Give foreground windows one status poll to save their view/context.
             time.sleep(2)
             self._app.windows.request_quit()

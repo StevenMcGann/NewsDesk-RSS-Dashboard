@@ -78,9 +78,17 @@ def release_metadata(data):
             return matches[0]
         archive = asset_metadata(find(name), name, tag, MAX_ARCHIVE)
         checksum = asset_metadata(find(name + ".sha256"), name + ".sha256", tag, 4096)
-        identity = hashlib.sha256(json.dumps([rid, tag, archive, checksum], sort_keys=True).encode()).hexdigest()
+        # A legacy release can still be installed by an explicit user request.
+        # Automatic installation requires both signed manifest assets.
+        signed = None
+        try:
+            signed = {"manifest": asset_metadata(find(name + ".release.json"), name + ".release.json", tag, 4096),
+                      "signature": asset_metadata(find(name + ".release.sig"), name + ".release.sig", tag, 1024)}
+        except ValueError:
+            pass
+        identity = hashlib.sha256(json.dumps([rid, tag, archive, checksum, signed], sort_keys=True).encode()).hexdigest()
         candidate = {"identity": identity, "release_id": rid, "version": normalized, "tag": tag,
-                     "archive": archive, "checksum": checksum}
+                     "archive": archive, "checksum": checksum, "signed": signed}
     except ValueError as error:
         reason = str(error)
     return latest, candidate, str(data.get("body") or "")[:MAX_NOTES], reason

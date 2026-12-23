@@ -109,7 +109,7 @@ def wait_healthy(child, record, timeout=60, phase="starting"):
 def launch_previous(record, job_path):
     child = launch_app(record, job_path)
     port = wait_healthy(child, record, phase="rolled_back")
-    if port != record["port"]:
+    if port != record["port"] and not record.get("automatic"):
         import launcher
         launcher.open_window(f"http://127.0.0.1:{port}/")
 
@@ -142,6 +142,17 @@ def cleanup_previous(target, current):
             record = read_job(directory / "job.json")
             if record.get("phase") not in ("committed", "cancelled") or Path(record["target"]).resolve() != target:
                 continue
+            # Preserve a job referenced by pending automatic history until
+            # the app can reconcile it. A manual update must not remove that
+            # evidence after an interrupted history write.
+            try:
+                history = json.loads((Path(record["data_dir"]) / "automatic-update-attempt.json").read_text(encoding="utf-8"))
+                pending = history.get("pending") if isinstance(history, dict) else None
+                if pending is not None:
+                    if not isinstance(pending, dict) or pending.get("id") == record["id"]:
+                        continue
+            except FileNotFoundError:
+                pass
             status = json.loads((directory / "worker.json").read_text(encoding="utf-8"))
             try:
                 process = ParentProcess(status["pid"])
@@ -264,7 +275,7 @@ def run(job_path, recover=False):
         committed = True
         save_result(record, job_path)
         status("complete")
-        if port != record["port"]:
+        if port != record["port"] and not record.get("automatic"):
             launcher.open_window(f"http://127.0.0.1:{port}/")
         cleanup_previous(target, directory)
         return 0

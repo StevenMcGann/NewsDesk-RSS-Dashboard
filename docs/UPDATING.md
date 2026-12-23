@@ -1,8 +1,9 @@
 # In-app updates and release checks
 
 The updater first ships in 1.1.0. Existing users install that version manually;
-subsequent stable releases can be installed from inside NewsDesk. Automatic checks
-only request release metadata. There is no service, scheduled installer or new
+subsequent stable releases can be installed from inside NewsDesk. Checks at
+startup and at six-hour intervals get release metadata. Automatic installation
+is optional. There is no background service, scheduled installer or new runtime
 dependency. The bundled Python runtime runs the temporary update worker.
 
 ## Trust and transaction boundaries
@@ -56,6 +57,89 @@ dependency. The bundled Python runtime runs the temporary update worker.
   even every window remaining suspended cannot trigger the first-window timeout.
   Ordinary reloads keep the usual fresh-document/close-tombstone behavior. The nonce is never sent
   in a public ping request. A changed port gets a fresh-window fallback.
+
+## Automatic installation and release signing
+
+The default setting is **Notify only**. The other settings are **Security
+updates only** and **All stable updates**. Automatic installation starts only
+after all registered windows explicitly close and the close delay ends.
+A window that does not send a heartbeat is not a closed window. Opening a
+window during preparation or changing the update settings can stop installation.
+The final closed-window check and handoff use the window registration lock.
+A window that registers before the handoff prevents automatic installation. The worker uses the
+existing data backup, version check and rollback procedure. It does not open a
+window after an automatic update.
+
+The automatic update uses a signed manifest, not release notes, to identify a
+security release. The manifest binds the repository, version, ZIP file name,
+size, SHA-256, classification and minimum secure version. Windows CNG verifies an RSA-3072/SHA-256
+PKCS#1 v1.5 signature with the public key in the installed code. The app checks
+the manifest and signature before it downloads the ZIP. The existing checks
+for the ZIP, published checksum, GitHub asset digest and package structure
+still apply. The selected release must be newer than the installed version.
+An unsigned or invalid manifest does not authorize automatic installation.
+The existing manual update is still available.
+
+### Prepare the trust key
+
+Automatic installation requires a reviewed bootstrap release with the owner's
+public RSA-3072 modulus in `app/update_signature.py` (`PUBLIC_MODULUS_HEX`).
+The public exponent is 65537. The owner keeps the private key in the
+Windows CurrentUser personal certificate store with a non-exportable software
+key. This key is not a certificate authority or a Windows trust root. It
+signs the NewsDesk manifest only. Do not put the private key in Git, a release
+asset, an Actions log or the app. The test fixture is not a trusted release key.
+
+On the owner's Windows computer, find the signing certificate:
+
+```powershell
+Get-ChildItem Cert:\CurrentUser\My |
+    Where-Object Subject -eq 'CN=NewsDesk Release Signing' |
+    Select-Object Thumbprint, HasPrivateKey, NotAfter
+```
+
+Use only the certificate whose public key matches the pin. The signing tool
+checks the public key and will not export the private key. Signing requires
+the owner account on this computer. The software key is not hardware-backed
+and has no portable backup. If the key or owner profile is lost, prepare a
+reviewed manual bootstrap release with a new key. Do not add a key from
+release metadata or from the test fixture.
+
+Existing users must install the reviewed bootstrap before they can receive
+automatic updates. The manual update is still available. An unsigned remote
+key change is not permitted.
+
+### Sign a release
+
+After the portable build and checks pass, make the manifest from the exact
+ZIP. Use `--kind security` only for a release that contains a reviewed security
+fix. Use `--kind regular` for other releases. Set `--security-floor` to this
+version for a security release. For a regular release, keep the minimum
+secure version from the previous release. This lets users that missed a
+security fix install a later signed release automatically. Use `none` only
+if no minimum secure version applies. Do not change the ZIP or manifest
+after signing.
+
+```powershell
+pwsh -File tools/Sign-NewsDeskRelease.ps1 -Archive NewsDesk-1.2.0.zip -Kind security -SecurityFloor 1.2.0 -CertificateThumbprint <thumbprint>
+```
+
+The tool checks the ZIP checksum, package version and public key. It creates the
+manifest, signs it and verifies the signature. Upload the manifest and binary
+signature with the ZIP and its checksum to the
+same release draft. Verify all four asset digests and the signature with the
+pinned key before publication. Check the published assets again. Do not
+publish a release as automatically installable if any check fails.
+
+Before the final handoff, NewsDesk saves a pending attempt in the local data
+folder. The durable job record proves if the handoff occurred. NewsDesk
+reconciles an unfinished history write with that record. NewsDesk keeps the
+referenced recovery record until reconciliation. This prevents repeated
+automatic installation after a rollback. If preparation fails or stops before
+the handoff, NewsDesk can try again in a later session, or after six hours
+if it runs with all windows closed. If the record is not readable, use the
+manual update dialog.
+NewsDesk does not send installation results, settings or reading history.
 
 ## Interrupted updates
 

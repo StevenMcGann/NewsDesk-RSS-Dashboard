@@ -1,4 +1,5 @@
 """Open windows survive pauses; only confirmed closes or Quit end the session."""
+import threading
 import unittest
 
 import _path  # noqa: F401
@@ -110,6 +111,68 @@ class WindowLifetimeTest(unittest.TestCase):
         self.windows.bye("one")
         self.now += 3600
         self.assertIsNone(self.windows.shutdown_reason(stay=True))
+
+    def test_headless_replacement_inherits_confirmed_idle_state(self):
+        self.assertFalse(self.windows.closed_for_update())
+        self.windows.inherit_closed()
+        self.assertFalse(self.windows.closed_for_update())
+        self.now += 25
+        self.assertTrue(self.windows.closed_for_update())
+        self.assertIsNone(self.windows.shutdown_reason(stay=True))
+        self.windows.heartbeat("new-reader")
+        self.assertFalse(self.windows.closed_for_update())
+
+    def test_automatic_handoff_refuses_a_reopened_reader(self):
+        self.windows.heartbeat("one")
+        self.windows.bye("one")
+        self.now += 25
+        self.assertTrue(self.windows.closed_for_update())
+        self.windows.heartbeat("reopened")
+        called = []
+        self.assertFalse(self.windows.commit_closed_handoff(lambda: called.append(True)))
+        self.assertEqual(called, [])
+        self.assertEqual(self.windows.open_ids(), ["reopened"])
+
+    def test_automatic_handoff_serializes_with_registration(self):
+        self.windows.heartbeat("one")
+        self.windows.bye("one")
+        self.now += 25
+        entered, release, trying, finished = (threading.Event() for _ in range(4))
+        result = []
+        def commit():
+            entered.set()
+            self.assertTrue(release.wait(3))
+        def register():
+            trying.set()
+            self.windows.heartbeat("reopened")
+            finished.set()
+        handoff = threading.Thread(target=lambda: result.append(self.windows.commit_closed_handoff(commit)))
+        reader = threading.Thread(target=register)
+        handoff.start()
+        try:
+            self.assertTrue(entered.wait(3))
+            reader.start()
+            self.assertTrue(trying.wait(3))
+            self.assertFalse(finished.wait(.05))
+        finally:
+            release.set()
+            handoff.join(3)
+            reader.join(3)
+        self.assertEqual(result, [True])
+        self.assertTrue(finished.is_set())
+        self.assertEqual(self.windows.open_ids(), [])
+        self.assertFalse(self.windows.closed_for_update())
+
+    def test_failed_automatic_handoff_allows_window_registration(self):
+        self.windows.heartbeat("one")
+        self.windows.bye("one")
+        self.now += 25
+        def fail():
+            raise OSError("could not persist handoff")
+        with self.assertRaises(OSError):
+            self.windows.commit_closed_handoff(fail)
+        self.windows.heartbeat("reopened")
+        self.assertEqual(self.windows.open_ids(), ["reopened"])
 
     def test_invalid_window_ids_do_not_change_lifetime(self):
         self.windows.heartbeat("one")

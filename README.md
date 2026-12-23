@@ -106,12 +106,17 @@ conditions and the **Download manually** option, see the
   get requests for their content. To stop requests for images, set
   **Hide images from websites** to on in **Settings > Reading**. You can
   continue to play audio and video in the reader pane.
-- NewsDesk makes a maximum of one automatic request for release metadata from
-  GitHub each day. To stop automatic checks, set **Check for new versions**
+- NewsDesk gets release metadata from GitHub at startup and every six hours
+  while the app runs. It waits at least 15 minutes between checks at startup.
+  To stop automatic checks and installations, set **Check for new versions**
   to off in **Settings > Help**.
 - **Update and restart** tells NewsDesk to download and install an update.
   NewsDesk gets the ZIP file and checksum from GitHub and its asset servers.
-  Release notes in NewsDesk contain only text.
+  Release notes in NewsDesk contain only text. Automatic installations are off
+  by default. You can select signed security updates or all signed stable
+  updates in **Settings > Help > Automatic installation**. NewsDesk installs
+  after you close all windows, and only if it has a trusted release-signing key.
+  It does not send installation results to GitHub.
 - **Test connection** in **Settings > Connection** uses one test feed from
   Ars Technica.
 - The default folder for your feeds, articles, and settings is `%APPDATA%\NewsDesk`.

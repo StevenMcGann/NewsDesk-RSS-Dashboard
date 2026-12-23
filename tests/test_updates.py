@@ -87,7 +87,7 @@ class UpdateCheckerTest(unittest.TestCase):
         reloaded = self.checker(FetchError("unused"))
         self.assertTrue(reloaded.status()["available"])
 
-    def test_checks_at_most_daily_and_only_when_enabled(self):
+    def test_checks_periodically_and_only_when_enabled(self):
         c = self.checker(release("v99.0.0"))
         self.assertTrue(c.due())
         c.check()
