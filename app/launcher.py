@@ -117,6 +117,12 @@ def watchdog(app: App, srv, stay=False):
     while True:
         time.sleep(5)
         reason = app.windows.shutdown_reason(stay=stay)
+        if reason == "All registered windows closed":
+            manager = app.updates.manager if app.updates else None
+            if manager and manager.try_automatic_on_close():
+                continue
+            # A window or a manual update may have started during the check.
+            reason = app.windows.shutdown_reason(stay=stay)
         if reason:
             break
     log.info("%s; shutting down", reason)

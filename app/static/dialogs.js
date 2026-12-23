@@ -558,8 +558,12 @@ export function settings() {
         row('Quit NewsDesk', 'Stop the app and background checks for all windows.', quitButton),
         row('Keyboard shortcuts', null, shortcutsBtn),
         row('Your data', app.data_dir, button('Open folder', () => api.post('/api/open-folder', { which: 'data' }).catch((e) => toast(e.message, { error: true })), 'small')),
-        row('Check for new versions', 'Daily checks only notify you. Update opens release notes before you choose to download and install.',
+        row('Check for new versions', 'At startup and every six hours while the app runs. NewsDesk does not send your feeds or reading history.',
           toggle('check_updates', () => renderUpdate())),
+        row('Automatic installation', ctx.state.update?.automatic_signing_ready
+          ? 'Signed updates only. NewsDesk installs after you close all windows. Turn off version checks to stop automatic installation.'
+          : 'Automatic installation waits for a trusted release-signing key. Until then, use Update to install.',
+          select('automatic_updates', [['notify', 'Notify only'], ['security', 'Security updates only'], ['all', 'All stable updates']])),
         el('div', { class: 'setting-row' },
           el('div', { class: 'what' }, el('div', {}, `Version ${app.version}`), updateStatus),
           el('div', { class: 'inline' }, getIt, checkNow)),

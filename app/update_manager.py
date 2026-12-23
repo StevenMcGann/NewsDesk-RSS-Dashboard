@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import config
+import update_signature
 from update_download import ReleaseDownloader, UpdateCancelled
 from update_package import (TERMINAL, cache_root, eligibility, extract_package, parse_version,
                             proof, read_job, verify_checksum, verify_file, write_record)
@@ -31,6 +32,7 @@ class UpdateManager:
         self._worker = None
         self._app = None
         self._thread = None
+        self._automatic_checked = set()
         self.handoff = Path(handoff).resolve() if handoff else None
         if self.handoff is None:
             try:
@@ -90,7 +92,8 @@ class UpdateManager:
             except (OSError, ValueError):
                 pass
         return {"can_update": reason is None and self.checker.candidate() is not None,
-                "eligibility_reason": reason, "job": job, "last_result": result}
+                "eligibility_reason": reason, "job": job, "last_result": result,
+                "automatic_signing_ready": update_signature.signing_ready()}
 
     def reconnect(self, port):
         if self.handoff:
@@ -110,7 +113,59 @@ class UpdateManager:
         with self._lock:
             self._job.update(values)
 
-    def start(self, identity):
+    def _auto_mode(self):
+        settings = self.checker.settings
+        if not settings.get("check_updates"):
+            return "notify"
+        return settings.get("automatic_updates")
+
+    def _require_automatic(self, kind=None):
+        mode = self._auto_mode()
+        if (not update_signature.signing_ready() or not self._app.windows.closed_for_update()
+                or mode not in ("security", "all") or (kind == "regular" and mode != "all")):
+            raise UpdateCancelled("Automatic installation no longer meets the selected conditions")
+
+    def _automatic_attempts(self):
+        attempt = self.data_dir / "automatic-update-attempt.json"
+        try:
+            versions = json.loads(attempt.read_text(encoding="utf-8"))["versions"]
+        except FileNotFoundError:
+            return []
+        except (ValueError, TypeError, KeyError) as error:
+            raise ValueError("Invalid local automatic update history; use manual update") from error
+        if not isinstance(versions, list) or any(not isinstance(value, str) or not parse_version(value)
+                                                 for value in versions):
+            raise ValueError("Invalid local automatic update history; use manual update")
+        return versions
+
+    def try_automatic_on_close(self):
+        """Called only after every window explicitly closed and close grace elapsed."""
+        try:
+            self._require_automatic()
+            if self.health_mode or self._installation_reason():
+                return False
+            candidate = self.checker.candidate()
+            version = parse_version(candidate.get("version")) if candidate else None
+            identity = candidate.get("identity") if candidate else None
+            if (not candidate or not isinstance(candidate.get("signed"), dict)
+                    or not isinstance(identity, str) or len(identity) != 64
+                    or not version or version <= parse_version(config.VERSION)):
+                return False
+            with self._lock:
+                if (self._job and self._job["phase"] in ACTIVE
+                        or candidate["identity"] in self._automatic_checked
+                        or candidate["version"] in self._automatic_attempts()):
+                    return False
+                # Unauthenticated metadata cannot permanently block a future
+                # signed release. Avoid repeating an attempt in this process.
+                self._automatic_checked.add(candidate["identity"])
+                self.start(candidate["identity"], automatic=True)
+            return True
+        except (OSError, ValueError, UpdateCancelled):
+            log.info("Automatic installation was skipped; manual installation is still available")
+            return False
+
+    def start(self, identity, automatic=False):
         if self.health_mode:
             raise ValueError("Wait for the current update to finish starting")
         if not isinstance(identity, str) or len(identity) != 64:
@@ -125,8 +180,13 @@ class UpdateManager:
             candidate = self.checker.candidate()
             if not candidate or candidate["identity"] != identity:
                 raise ValueError("Check the latest release before updating")
+            if automatic:
+                self._require_automatic()
+                if not candidate.get("signed"):
+                    raise ValueError("Automatic installation requires a signed release")
             self._job = {"id": secrets.token_hex(16), "phase": "checking", "bytes": 0,
                          "total": 0, "error": None, "can_cancel": True}
+            self._job["automatic"] = bool(automatic)
             self._job["version"] = candidate["version"]
             self._job["reconnect"] = {"id": self._job["id"], "nonce": secrets.token_hex(32),
                                       "version": candidate["version"], "previous_version": config.VERSION,
@@ -156,6 +216,8 @@ class UpdateManager:
         handed_off = False
         paused = False
         record = None
+        automatic = self._job["automatic"]
+        kind = None
         try:
             self.checker.check()  # Cached metadata can never authorize execution.
             candidate = self.checker.candidate()
@@ -169,6 +231,23 @@ class UpdateManager:
             write_record(directory / "owner.json", {"id": directory.name, "target": str(self.root)})
             archive, checksum = directory / candidate["archive"]["name"], directory / candidate["checksum"]["name"]
             downloader = ReleaseDownloader(self.checker.fetcher)
+            if automatic:
+                self._require_automatic()
+                signed = candidate.get("signed")
+                if not signed:
+                    raise ValueError("Automatic installation requires a signed release")
+                manifest_path, sig_path = directory / signed["manifest"]["name"], directory / signed["signature"]["name"]
+                for target, asset, limit in ((manifest_path, signed["manifest"], update_signature.MANIFEST_LIMIT),
+                                             (sig_path, signed["signature"], update_signature.SIGNATURE_LIMIT)):
+                    downloader.download(asset["url"], target, asset["size"], self._cancel, limit=limit)
+                    verify_file(target, asset)
+                kind = update_signature.verify_manifest(manifest_path.read_bytes(), sig_path.read_bytes(), candidate)
+                self._require_automatic(kind)
+                versions = self._automatic_attempts()
+                if candidate["version"] in versions:
+                    raise UpdateCancelled("This automatic update was already tried; use manual update")
+                write_record(self.data_dir / "automatic-update-attempt.json",
+                             {"versions": [*versions[-127:], candidate["version"]]})
             self._set(phase="downloading", version=candidate["version"], total=candidate["archive"]["size"])
             downloader.download(candidate["archive"]["url"], archive, candidate["archive"]["size"], self._cancel,
                                 lambda n: self._set(bytes=n))
@@ -188,7 +267,7 @@ class UpdateManager:
             record = {"format": 1, "id": directory.name, "nonce": nonce, "target": str(self.root),
                       "payload": str(payload), "data_dir": str(self.data_dir), "version": candidate["version"],
                       "previous_version": config.VERSION, "parent_pid": os.getpid(), "phase": "prepared",
-                      "port": self._app.port, "stay": bool(self.launch.get("stay"))}
+                      "port": self._app.port, "stay": bool(self.launch.get("stay")), "automatic": automatic}
             job_path = directory / "job.json"
             write_record(job_path, record)
             with (directory / "worker.log").open("ab") as worker_log:
@@ -210,6 +289,8 @@ class UpdateManager:
                     raise ValueError("The update helper could not prepare this release")
                 time.sleep(.1)
             # Stop accepting normal API calls before making a consistent snapshot.
+            if automatic:
+                self._require_automatic(kind)
             self._app.maintenance = True
             paused = True
             if not self._app.refresher.pause(120) or not self._app.wait_idle(120):
@@ -232,6 +313,8 @@ class UpdateManager:
                 write_record(backup / "manifest.json", {"settings_present": settings.exists()})
             with self._lock:
                 self._check_cancel()
+                if automatic:
+                    self._require_automatic(kind)
                 # Every authenticated window can obtain this read-only reconnect
                 # nonce; it is never the API launch token and is never sent to ping.
                 self._set(phase="restarting", can_cancel=False,

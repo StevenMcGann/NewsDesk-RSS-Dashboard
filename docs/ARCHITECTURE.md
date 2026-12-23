@@ -156,7 +156,7 @@ User data in `%APPDATA%\NewsDesk`:
   - SmartScreen may still warn until the signed file builds up download reputation.
 
 **Update check: tell the user, never act.**
-- `app/updates.py` asks `api.github.com/repos/StevenMcGann/NewsDesk-RSS-Dashboard/releases/latest` at most once a day. The first check is 30 s after startup; then it re-checks hourly whether the day has passed. It goes through the normal fetcher, so it works behind proxies.
+- `app/updates.py` gets release metadata from `api.github.com/repos/StevenMcGann/NewsDesk-RSS-Dashboard/releases/latest` 30 seconds after startup if the last check was at least 15 minutes ago. Then it checks the time at 10-minute intervals and gets the metadata every six hours. It uses the configured download method and proxy.
 - The result is saved in `update.json` in the data folder, and the UI receives it with `/api/state` and every heartbeat.
 - A tag newer than `config.VERSION` (for example `v1.1.0`) shows a sidebar note linking to the release page. Only links under the repo's `/releases/` are used; anything else falls back to the releases page.
 - Nothing is downloaded or run. "Not now" stores the dismissed version in settings, and the check can be turned off.

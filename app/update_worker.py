@@ -109,7 +109,7 @@ def wait_healthy(child, record, timeout=60, phase="starting"):
 def launch_previous(record, job_path):
     child = launch_app(record, job_path)
     port = wait_healthy(child, record, phase="rolled_back")
-    if port != record["port"]:
+    if port != record["port"] and not record.get("automatic"):
         import launcher
         launcher.open_window(f"http://127.0.0.1:{port}/")
 
@@ -264,7 +264,7 @@ def run(job_path, recover=False):
         committed = True
         save_result(record, job_path)
         status("complete")
-        if port != record["port"]:
+        if port != record["port"] and not record.get("automatic"):
             launcher.open_window(f"http://127.0.0.1:{port}/")
         cleanup_previous(target, directory)
         return 0

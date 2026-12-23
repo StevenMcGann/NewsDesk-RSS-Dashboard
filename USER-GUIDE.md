@@ -90,12 +90,29 @@ keeps connection settings, saved Markdown files, shortcuts, and the application
 folder. An installed copy stays installed. A portable copy stays portable
 without shortcuts. The update needs no administrator permissions.
 
-NewsDesk does a maximum of one automatic update check each day while it runs.
-The check gets release metadata and tells you if a new version is available.
-To do a check now, click **Check now** in **Settings > Help**. To stop
-automatic checks, set **Check for new versions** to off in **Settings > Help**.
-You can close an update notice. NewsDesk downloads and installs the update
-only after you click **Update and restart**.
+NewsDesk checks for a new version at startup and every six hours while the app
+runs. At startup it waits at least 15 minutes between checks. To do a check
+now, click **Check now** in **Settings > Help**.
+
+In **Settings > Help > Automatic installation**, select one of these options:
+
+- **Notify only** (default): Click **Update and restart** to install a new version.
+- **Security updates only**: Install signed updates after you close all windows
+  if your version is below the minimum secure version. This can include a later
+  stable release with a security fix you did not install.
+- **All stable updates**: Install signed stable releases after you close all
+  NewsDesk windows.
+
+NewsDesk does not install automatically without a trusted release-signing key
+and a valid signed release manifest. An unsigned version is available for
+manual installation. NewsDesk does not restart a window that you have closed.
+If you open a window during preparation, NewsDesk stops the automatic update
+before installation. If automatic installation fails, use **Update** to check
+the result and install manually. A signed automatic installation is tried only once for each version.
+
+To stop automatic checks and installations, set **Check for new versions**
+to off. NewsDesk does not send your settings, feeds, reading history, or
+installation results to GitHub.
 
 ### Update manually
 

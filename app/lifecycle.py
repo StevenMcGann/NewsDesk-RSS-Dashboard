@@ -67,6 +67,13 @@ class WindowTracker:
             if not self._open:
                 self._closed_at = self._clock()
 
+    def closed_for_update(self):
+        """Only explicit close events qualify; a suspended reader is not idle."""
+        with self._lock:
+            return (not self._quit and self._seen_window and not self._open
+                    and self._closed_at is not None
+                    and self._clock() - self._closed_at >= CLOSE_GRACE)
+
     def request_quit(self):
         with self._lock:
             self._quit = True
